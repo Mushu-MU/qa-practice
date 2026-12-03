@@ -1,0 +1,18 @@
+{
+ "written_at": "2026-12-03T04:54:54.531Z",
+ "rule": "预期必须在执行前写定；执行结果只记录实测，不得回填预期",
+ "cases": {
+  "SW-CHECKOUT-001": "点购物车页 Checkout 后跳转 /checkout-step-one.html，页面上出现 First Name / Last Name / Zip/Postal Code 三个输入框与 Continue 按钮（标题原文记入执行结果，不预先写死）",
+  "SW-CHECKOUT-002": "First Name 空、其余填好时点 Continue：停留在 /checkout-step-one.html，出现错误提示条，不进入 /checkout-step-two.html",
+  "SW-CHECKOUT-003": "Last Name 空、其余填好时点 Continue：停留在 /checkout-step-one.html，出现错误提示条，不进入 step-two",
+  "SW-CHECKOUT-004": "Postal Code 空、其余填好时点 Continue：停留在 /checkout-step-one.html，出现错误提示条，不进入 step-two",
+  "SW-CHECKOUT-005": "三项全空时点 Continue：只出现 1 条错误，内容指向 First Name 缺失（一次只报第一个错误，不叠加三条）",
+  "SW-CHECKOUT-006": "填 Zhang / San / 100000 点 Continue：跳转 /checkout-step-two.html",
+  "SW-CHECKOUT-007": "1 件商品的概览页：三项金额都是两位小数；Σ购物车单价（整数分）== Item total；Item total + Tax == Total；整数分比较差值必须为 0",
+  "SW-CHECKOUT-008": "6 件商品的概览页：Σ购物车单价（整数分）== Item total；Item total + Tax == Total；007 与 008 反推出的税率一致，且 Tax == round(Item total × 税率)，误差 0 分",
+  "SW-CHECKOUT-009": "在概览页点 Cancel：回到 /inventory.html，购物车角标与商品数与取消前一致（未被清空）",
+  "SW-CHECKOUT-010": "空购物车时直接访问 /checkout-step-one.html 应被拦：不出现可提交的结算表单，或重定向回 /cart.html（依据：没有商品不应能进结算）",
+  "SW-CHECKOUT-011": "概览页点 Finish：跳 /checkout-complete.html，出现完成提示文案；点返回列表回到 /inventory.html；购物车角标消失（已清空）",
+  "SW-CHECKOUT-012": "在概览页刷新页面：仍停在 /checkout-step-two.html，三项金额字符串与刷新前完全一致，不退回 step-one"
+ }
+}
