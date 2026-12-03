@@ -1,0 +1,305 @@
+{
+  "collected_at": "2026-12-03 13:21:33",
+  "chrome": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+  "control_account": "standard_user",
+  "cases": {
+    "SW-DEF-001": {
+      "control": {
+        "srcs": [
+          "sauce-backpack-1200x1500-CjRW-Djj.jpg",
+          "bike-light-1200x1500-DxcZRFOA.jpg",
+          "bolt-shirt-1200x1500-mR0ldpVS.jpg",
+          "sauce-pullover-1200x1500-BfbI-PSd.jpg",
+          "red-onesie-1200x1500-BrSuq0ic.jpg",
+          "red-tatt-1200x1500-E-qp6aYf.jpg"
+        ],
+        "unique_src_count": 6,
+        "widths": [
+          640,
+          320,
+          640,
+          640,
+          640,
+          640
+        ],
+        "names": [
+          "Sauce Labs Backpack",
+          "Sauce Labs Bike Light",
+          "Sauce Labs Bolt T-Shirt",
+          "Sauce Labs Fleece Jacket",
+          "Sauce Labs Onesie",
+          "Test.allTheThings() T-Shirt (Red)"
+        ],
+        "screenshot": "D:\\qa-practice\\screenshots\\SW-DEF-001-a.png"
+      },
+      "experiment": {
+        "srcs": [
+          "sl-404-Cq1a9k9X.jpg",
+          "sl-404-Cq1a9k9X.jpg",
+          "sl-404-Cq1a9k9X.jpg",
+          "sl-404-Cq1a9k9X.jpg",
+          "sl-404-Cq1a9k9X.jpg",
+          "sl-404-Cq1a9k9X.jpg"
+        ],
+        "unique_src_count": 1,
+        "widths": [
+          600,
+          600,
+          600,
+          600,
+          600,
+          600
+        ],
+        "names": [
+          "Sauce Labs Backpack",
+          "Sauce Labs Bike Light",
+          "Sauce Labs Bolt T-Shirt",
+          "Sauce Labs Fleece Jacket",
+          "Sauce Labs Onesie",
+          "Test.allTheThings() T-Shirt (Red)"
+        ],
+        "screenshot": "D:\\qa-practice\\screenshots\\SW-DEF-001-b.png"
+      },
+      "exp_account": "problem_user"
+    },
+    "SW-DEF-002": {
+      "control": {
+        "sort_value": "za",
+        "names": [
+          "Test.allTheThings() T-Shirt (Red)",
+          "Sauce Labs Onesie",
+          "Sauce Labs Fleece Jacket",
+          "Sauce Labs Bolt T-Shirt",
+          "Sauce Labs Bike Light",
+          "Sauce Labs Backpack"
+        ],
+        "screenshot": "D:\\qa-practice\\screenshots\\SW-DEF-002-a.png"
+      },
+      "experiment": {
+        "sort_value": "az",
+        "names": [
+          "Sauce Labs Backpack",
+          "Sauce Labs Bike Light",
+          "Sauce Labs Bolt T-Shirt",
+          "Sauce Labs Fleece Jacket",
+          "Sauce Labs Onesie",
+          "Test.allTheThings() T-Shirt (Red)"
+        ],
+        "screenshot": "D:\\qa-practice\\screenshots\\SW-DEF-002-b.png"
+      },
+      "exp_account": "problem_user"
+    },
+    "SW-DEF-003": {
+      "control": {
+        "btn_texts": [
+          "Remove",
+          "Add to cart",
+          "Add to cart",
+          "Add to cart",
+          "Add to cart",
+          "Add to cart"
+        ],
+        "badge": "1",
+        "screenshot": "D:\\qa-practice\\screenshots\\SW-DEF-003-a.png"
+      },
+      "experiment": {
+        "btn_texts": [
+          "Remove",
+          "Add to cart",
+          "Add to cart",
+          "Add to cart",
+          "Add to cart",
+          "Add to cart"
+        ],
+        "badge": "1",
+        "screenshot": "D:\\qa-practice\\screenshots\\SW-DEF-003-b.png"
+      },
+      "exp_account": "problem_user"
+    },
+    "SW-DEF-004": {
+      "control": {
+        "path": "/checkout-step-one.html",
+        "error_count": 1,
+        "error_text": "Error: Last Name is required",
+        "screenshot": "D:\\qa-practice\\screenshots\\SW-DEF-004-a.png"
+      },
+      "experiment": {
+        "path": "/checkout-step-two.html",
+        "error_count": 0,
+        "error_text": "",
+        "screenshot": "D:\\qa-practice\\screenshots\\SW-DEF-004-b.png"
+      },
+      "exp_account": "error_user"
+    },
+    "SW-DEF-005": {
+      "control": {
+        "step_two_path": "/checkout-step-two.html",
+        "path": "/checkout-complete.html",
+        "h2": "Thank you for your order!",
+        "screenshot": "D:\\qa-practice\\screenshots\\SW-DEF-005-a.png"
+      },
+      "experiment": {
+        "step_two_path": "/checkout-step-two.html",
+        "path": "/checkout-step-two.html",
+        "h2": "",
+        "screenshot": "D:\\qa-practice\\screenshots\\SW-DEF-005-b.png"
+      },
+      "exp_account": "error_user"
+    },
+    "SW-DEF-006": {
+      "control": {
+        "rect": {
+          "x": 1350.666748046875,
+          "y": 10,
+          "w": 40,
+          "h": 40
+        },
+        "inner_width": 1426,
+        "screenshot": "D:\\qa-practice\\screenshots\\SW-DEF-006-a.png"
+      },
+      "experiment": {
+        "rect": {
+          "x": 1164.6474609375,
+          "y": 38.980690002441406,
+          "w": 42.03857421875,
+          "h": 42.03861999511719
+        },
+        "inner_width": 1426,
+        "screenshot": "D:\\qa-practice\\screenshots\\SW-DEF-006-b.png"
+      },
+      "exp_account": "visual_user"
+    },
+    "SW-DEF-007": {
+      "control": {
+        "img_rects": [
+          [
+            159,
+            239
+          ],
+          [
+            159,
+            239
+          ],
+          [
+            159,
+            239
+          ],
+          [
+            159,
+            239
+          ],
+          [
+            159,
+            239
+          ],
+          [
+            159,
+            239
+          ]
+        ],
+        "imgs": [
+          "sauce-backpack-1200x1500-CjRW-Djj.jpg",
+          "bike-light-1200x1500-DxcZRFOA.jpg",
+          "bolt-shirt-1200x1500-mR0ldpVS.jpg",
+          "sauce-pullover-1200x1500-BfbI-PSd.jpg",
+          "red-onesie-1200x1500-BrSuq0ic.jpg",
+          "red-tatt-1200x1500-E-qp6aYf.jpg"
+        ],
+        "screenshot": "D:\\qa-practice\\screenshots\\SW-DEF-007-a.png"
+      },
+      "experiment": {
+        "img_rects": [
+          [
+            262,
+            239
+          ],
+          [
+            159,
+            239
+          ],
+          [
+            159,
+            239
+          ],
+          [
+            159,
+            239
+          ],
+          [
+            159,
+            239
+          ],
+          [
+            159,
+            239
+          ]
+        ],
+        "imgs": [
+          "sl-404-Cq1a9k9X.jpg",
+          "bike-light-1200x1500-DxcZRFOA.jpg",
+          "bolt-shirt-1200x1500-mR0ldpVS.jpg",
+          "sauce-pullover-1200x1500-BfbI-PSd.jpg",
+          "red-onesie-1200x1500-BrSuq0ic.jpg",
+          "red-tatt-1200x1500-E-qp6aYf.jpg"
+        ],
+        "screenshot": "D:\\qa-practice\\screenshots\\SW-DEF-007-b.png"
+      },
+      "exp_account": "visual_user"
+    },
+    "SW-DEF-009": {
+      "control": {
+        "badge": "2",
+        "cart_rows": 2,
+        "rows": [
+          {
+            "name": "Sauce Labs Backpack",
+            "price": "$29.99"
+          },
+          {
+            "name": "Sauce Labs Bike Light",
+            "price": "$9.99"
+          }
+        ],
+        "screenshot": "D:\\qa-practice\\screenshots\\SW-DEF-009-a.png"
+      },
+      "experiment": {
+        "badge": "2",
+        "cart_rows": 2,
+        "rows": [
+          {
+            "name": "Sauce Labs Backpack",
+            "price": "$29.99"
+          },
+          {
+            "name": "Sauce Labs Bike Light",
+            "price": "$9.99"
+          }
+        ],
+        "screenshot": "D:\\qa-practice\\screenshots\\SW-DEF-009-b.png"
+      },
+      "exp_account": "problem_user"
+    },
+    "SW-DEF-008": {
+      "control": {
+        "path_switch_s": 0.018,
+        "first_js_roundtrips_s": [
+          0.012
+        ],
+        "post_load_roundtrip_s": 0.0,
+        "items": 6,
+        "screenshot": "D:\\qa-practice\\screenshots\\SW-DEF-008-a.png",
+        "account": "standard_user"
+      },
+      "experiment": {
+        "path_switch_s": 5.004,
+        "first_js_roundtrips_s": [
+          5.0
+        ],
+        "post_load_roundtrip_s": 0.019,
+        "items": 6,
+        "screenshot": "D:\\qa-practice\\screenshots\\SW-DEF-008-b.png"
+      },
+      "exp_account": "performance_glitch_user"
+    }
+  }
+}

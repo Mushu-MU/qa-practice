@@ -1,0 +1,33 @@
+{
+  "collected_at": "2026-12-03 13:24:02",
+  "error_user_empty_last_name_step2": {
+    "path_after_continue": "/checkout-step-two.html",
+    "path_after_finish": "/checkout-step-two.html",
+    "h2": "",
+    "screenshot": "D:\\qa-practice\\screenshots\\SW-DEF-004-c.png"
+  },
+  "error_user_finish": {
+    "attempts": [
+      {
+        "step_two_path": "/checkout-step-two.html",
+        "path_after_finish": "/checkout-step-two.html",
+        "error_nodes": 0,
+        "error_text": "",
+        "h2": "",
+        "screenshot": "D:\\qa-practice\\screenshots\\SW-DEF-005-c.png"
+      },
+      {
+        "step_two_path": "/checkout-step-two.html",
+        "path_after_finish": "/checkout-step-two.html",
+        "error_nodes": 0,
+        "error_text": "",
+        "h2": ""
+      }
+    ]
+  },
+  "control_finish": {
+    "step_two_path": "/checkout-step-two.html",
+    "path_after_finish": "/checkout-complete.html",
+    "h2": "Thank you for your order!"
+  }
+}
