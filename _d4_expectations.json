@@ -1,0 +1,129 @@
+{
+  "meta": {
+    "task": "W2·D4 预设缺陷复现（8-10 条）",
+    "case_prefix": "SW-DEF-001~009",
+    "deadline": "2026-12-05 22:00",
+    "written_at": "2026-12-03 13:19:28",
+    "principle": "每条在 standard_user（对照组）与实验组账号跑同一套操作；只有对照正常 + 实验异常同时成立，才把差异归因到账号注入的缺陷",
+    "note": "本文件在动手执行之前写定，预期=系统应有行为（不写我猜的实际结果）；执行结果稍后单独提交"
+  },
+  "cases": [
+    {
+      "id": "SW-DEF-001",
+      "title": "商品列表图片：每张卡片加载各自商品的图片",
+      "exp_account": "problem_user",
+      "control_account": "standard_user",
+      "steps": "1. 用该账号登录 2. 停在 /inventory.html 3. 取 6 个 .inventory_item_img img 的 src，去重计数",
+      "expected_system_behavior": "6 张卡片各自加载对应商品图；6 个 src 互不相同（去重后 == 6）；每张 naturalWidth > 0",
+      "assertion": "unique_src_count == 6 且 all naturalWidth > 0，且与 standard_user 的结果一致",
+      "screenshots": [
+        "screenshots/SW-DEF-001-a.png（对照组）",
+        "screenshots/SW-DEF-001-b.png（实验组）"
+      ]
+    },
+    {
+      "id": "SW-DEF-002",
+      "title": "排序 Name Z→A 生效",
+      "exp_account": "problem_user",
+      "control_account": "standard_user",
+      "steps": "1. 登录 2. 首页排序下拉选 Name (Z to A) 3. 取商品名列表",
+      "expected_system_behavior": "列表重排为 Z→A，首项为 Test.allTheThings() T-Shirt (Red)，末项为 Sauce Labs Backpack；与 standard_user 同操作结果一致",
+      "assertion": "names[0] == 'Test.allTheThings() T-Shirt (Red)' 且 names == 对照组的 names",
+      "screenshots": [
+        "screenshots/SW-DEF-002-a.png（对照组）",
+        "screenshots/SW-DEF-002-b.png（实验组）"
+      ]
+    },
+    {
+      "id": "SW-DEF-003",
+      "title": "加入购物车后按钮与角标同步变化",
+      "exp_account": "problem_user",
+      "control_account": "standard_user",
+      "steps": "1. 登录 2. 点第 1 张卡片的 Add to cart 3. 读按钮文案与角标",
+      "expected_system_behavior": "该卡片按钮变 Remove，购物车角标为 1，其余 5 张仍为 Add to cart",
+      "assertion": "btn_texts[0] == 'Remove' 且 badge == '1' 且其余 5 个 == 'Add to cart'，与对照组一致",
+      "screenshots": [
+        "screenshots/SW-DEF-003-a.png（对照组）",
+        "screenshots/SW-DEF-003-b.png（实验组）"
+      ]
+    },
+    {
+      "id": "SW-DEF-004",
+      "title": "结算表单 Last Name 为空的校验",
+      "exp_account": "error_user",
+      "control_account": "standard_user",
+      "steps": "1. 登录 2. 加 1 件商品进结算 3. First Name=Zhang，Last Name 留空，Postal=100000 4. 点 Continue",
+      "expected_system_behavior": "停在 /checkout-step-one.html，出现错误提示，文本含 Last Name；与 standard_user 同操作一致",
+      "assertion": "path 仍为 step-one 且 error_text 含 'Last Name' 且 error_count >= 1",
+      "screenshots": [
+        "screenshots/SW-DEF-004-a.png（对照组）",
+        "screenshots/SW-DEF-004-b.png（实验组）"
+      ]
+    },
+    {
+      "id": "SW-DEF-005",
+      "title": "结算 Finish 能走到完成页",
+      "exp_account": "error_user",
+      "control_account": "standard_user",
+      "steps": "1. 登录 2. 加 1 件商品 3. 填 Zhang / San / 100000 4. Continue 5. 点 Finish",
+      "expected_system_behavior": "跳到 /checkout-complete.html，标题含 Thank you for your order；与 standard_user 一致",
+      "assertion": "path == '/checkout-complete.html' 且 h2 含 'Thank you for your order'",
+      "screenshots": [
+        "screenshots/SW-DEF-005-a.png（对照组）",
+        "screenshots/SW-DEF-005-b.png（实验组）"
+      ]
+    },
+    {
+      "id": "SW-DEF-006",
+      "title": "购物车图标的位置与尺寸",
+      "exp_account": "visual_user",
+      "control_account": "standard_user",
+      "steps": "1. 登录 2. 读 .shopping_cart_link 的 getBoundingClientRect（x/y/width/height）3. 与对照组比较",
+      "expected_system_behavior": "图标几何与 standard_user 一致（位置和宽高相同，允许 1px 内浮点误差）",
+      "assertion": "abs(dx) <= 1 and abs(dy) <= 1 and abs(dw) <= 1 and abs(dh) <= 1 相对对照组",
+      "screenshots": [
+        "screenshots/SW-DEF-006-a.png（对照组）",
+        "screenshots/SW-DEF-006-b.png（实验组）"
+      ]
+    },
+    {
+      "id": "SW-DEF-007",
+      "title": "商品图片的尺寸与对齐",
+      "exp_account": "visual_user",
+      "control_account": "standard_user",
+      "steps": "1. 登录 2. 读 6 张 .inventory_item_img img 的宽高 3. 与对照组比较",
+      "expected_system_behavior": "6 张图片尺寸一致（同宽同高），且与 standard_user 一致",
+      "assertion": "len(set(w,h)) == 1 且 (w,h) == 对照组 (w,h)",
+      "screenshots": [
+        "screenshots/SW-DEF-007-a.png（对照组）",
+        "screenshots/SW-DEF-007-b.png（实验组）"
+      ]
+    },
+    {
+      "id": "SW-DEF-008",
+      "title": "登录后页面的可交互耗时",
+      "exp_account": "performance_glitch_user",
+      "control_account": "standard_user",
+      "steps": "1. 计时：点 Login 起，到路径变为 /inventory.html 2. 计时：路径变化后第一次 CDP JS 往返耗时 3. 与对照组比较",
+      "expected_system_behavior": "登录路径切换 < 2 秒；页面加载后主线程可响应，首次 JS 往返 < 1 秒（对照组为毫秒级）",
+      "assertion": "first_js_roundtrip_s < 1.0 且 path_switch_s < 2.0",
+      "screenshots": [
+        "screenshots/SW-DEF-008-a.png（对照组）",
+        "screenshots/SW-DEF-008-b.png（实验组）"
+      ]
+    },
+    {
+      "id": "SW-DEF-009",
+      "title": "购物车页显示已加入的商品",
+      "exp_account": "problem_user",
+      "control_account": "standard_user",
+      "steps": "1. 登录 2. 加 2 件商品 3. 进 /cart.html 4. 读购物车行数与每行的名称/价格文本",
+      "expected_system_behavior": "购物车显示 2 行，每行有非空商品名与 $xx.xx 价格，合计件数为 2；与 standard_user 一致",
+      "assertion": "cart_rows == 2 且所有行 name 非空、price 匹配 $\\d+\\.\\d{2}",
+      "screenshots": [
+        "screenshots/SW-DEF-009-a.png（对照组）",
+        "screenshots/SW-DEF-009-b.png（实验组）"
+      ]
+    }
+  ]
+}
