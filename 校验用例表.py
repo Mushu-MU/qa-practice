@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """用例表自检：编号唯一 / 执行结果非空 / 截图引用与编号一一对应 / 预期结果无模糊词。
-覆盖 sheet：测试用例、saucedemo。用法：python 校验用例表.py（退出码 0 = 全部通过）
+同时打印每个 sheet 的用例数与截图数（数字一律从这里取，不凭记忆）。
 """
 import os, re, sys
 import openpyxl
@@ -11,12 +11,12 @@ SHOT_DIR = os.path.join(BASE, "screenshots")
 SHEETS = ["测试用例", "saucedemo"]
 FUZZY = ["显示正常", "无异常", "一切正常", "正常显示"]
 ID_RE = re.compile(r"^(TC|SW)-[A-Z]+-\d+$")
+SHOT_RE = re.compile(r"^((?:TC|SW)-[A-Z]+-\d+)([a-z]?)\.png$")
 
-errors, stats = [], {}
-all_ids = set()
+errors, stats, all_ids = [], {}, set()
 
 def check_sheet(ws, name):
-    st = stats.setdefault(name, {"total": 0, "pass": 0, "fail": 0, "block": 0})
+    st = stats.setdefault(name, {"total": 0, "pass": 0, "fail": 0, "block": 0, "ids": set()})
     ids = {}
     for r in range(2, ws.max_row + 1):
         cid = (ws.cell(r, 1).value or "").strip()
@@ -24,6 +24,7 @@ def check_sheet(ws, name):
             continue
         st["total"] += 1
         all_ids.add(cid)
+        st["ids"].add(cid)
         if not ID_RE.match(cid):
             errors.append("[%s]第%d行 编号格式不规范：%s" % (name, r, cid))
         if cid in ids:
@@ -63,15 +64,26 @@ for name in SHEETS:
         continue
     check_sheet(wb[name], name)
 
+files = {}
 for fn in sorted(os.listdir(SHOT_DIR)):
-    m = re.match(r"^((?:TC|SW)-[A-Z]+-\d+)[a-z]?\.png$", fn)
-    if m and m.group(1) not in all_ids:
+    m = SHOT_RE.match(fn)
+    if not m:
+        continue
+    base_id, suf = m.group(1), m.group(2)
+    files.setdefault(base_id, []).append(fn)
+    if base_id not in all_ids:
         errors.append("孤儿截图：%s 找不到对应用例" % fn)
 
 for name in SHEETS:
     st = stats.get(name)
-    if st:
-        print("[%s] 用例 %d｜通过 %d｜失败 %d｜阻塞 %d" % (name, st["total"], st["pass"], st["fail"], st["block"]))
+    if not st:
+        continue
+    own = [f for k, v in files.items() for f in v if k in st["ids"]]
+    extra = [f for f in own if f[:-4] not in st["ids"]]
+    print("[%s] 用例 %d｜通过 %d｜失败 %d｜阻塞 %d｜截图 %d 张%s" % (
+        name, st["total"], st["pass"], st["fail"], st["block"], len(own),
+        ("（多出一图：%s）" % "、".join(extra)) if extra else ""))
+
 if errors:
     print("发现 %d 个问题：" % len(errors))
     for e in errors:
