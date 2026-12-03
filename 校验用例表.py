@@ -2,7 +2,7 @@
 """用例表自检：编号唯一 / 执行结果非空 / 截图引用与编号一一对应 / 预期结果无模糊词。
 同时打印每个 sheet 的用例数与截图数（数字一律从这里取，不凭记忆）。
 """
-import os, re, sys
+import hashlib, os, re, sys
 import openpyxl
 
 BASE = os.path.dirname(os.path.abspath(__file__))
@@ -132,19 +132,26 @@ for fn in sorted(os.listdir(SHOT_DIR)):
     if base_id not in all_ids:
         errors.append("孤儿截图：%s 找不到对应用例" % fn)
 
+def distinct_pictures(names):
+    seen = set()
+    for fn in names:
+        with open(os.path.join(SHOT_DIR, fn), "rb") as fh:
+            seen.add(hashlib.sha256(fh.read()).hexdigest())
+    return len(seen)
+
 for name in list(stats.keys()):
     st = stats.get(name)
     if not st:
         continue
     own = [f for k, v in files.items() for f in v if k in st["ids"]]
-    extra = [f for f in own if re.sub(r"-?[a-z]\.png$", "", f) not in st["ids"]]
+    extra = [f for f in own if re.sub(r"(?:-?[a-z])?\.png$", "", f) not in st["ids"]]
     if name == DEF_SHEET:
-        print("[%s] 条目 %d｜预设注入 %d｜观测项 %d｜截图 %d 张%s" % (
-            name, st["total"], st.get("preset", 0), st.get("obs", 0), len(own),
+        print("[%s] 条目 %d｜预设注入 %d｜观测项 %d｜截图 %d 个文件（去重后 %d 个不同画面）%s" % (
+            name, st["total"], st.get("preset", 0), st.get("obs", 0), len(own), distinct_pictures(own),
             ("（多出一图：%s）" % "、".join(extra)) if extra else ""))
         continue
-    print("[%s] 用例 %d｜通过 %d｜失败 %d｜阻塞 %d｜截图 %d 张%s" % (
-        name, st["total"], st["pass"], st["fail"], st["block"], len(own),
+    print("[%s] 用例 %d｜通过 %d｜失败 %d｜阻塞 %d｜截图 %d 个文件（去重后 %d 个不同画面）%s" % (
+        name, st["total"], st["pass"], st["fail"], st["block"], len(own), distinct_pictures(own),
         ("（多出一图：%s）" % "、".join(extra)) if extra else ""))
 
 if errors:
@@ -153,3 +160,4 @@ if errors:
         print(" -", e)
     sys.exit(1)
 print("自检通过：编号唯一且格式规范、执行结果全填、截图引用与编号一一对应、预期结果无模糊词、对照组结果齐全")
+print("提醒：截图按「个文件 / 不同画面」两个数一起报，不把文件数当证据数")

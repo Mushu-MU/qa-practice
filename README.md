@@ -62,7 +62,7 @@
   - 9 条 SW-DEF：预设注入缺陷 7 条（problem_user 3、error_user 2、visual_user 2、performance_glitch_user 1），观测项 2 条（加购、购物车页两组无差异，不成立为缺陷）
   - 每条都在 standard_user（对照）与实验账号上跑同一套操作：只有「对照正常 + 实验异常」才归因
   - 预期执行前单独提交 915cbde，执行结果与截图在之后的提交（git 历史即时序证据）
-  - 主证据是脚本输出 证据/SW-DEF-evidence.json，截图 20 张仅作辅助
+  - 主证据是脚本输出 证据/SW-DEF-evidence.json；截图 20 个文件按 blob 去重后仅 11 个不同画面（008 的截图与对照完全相同，差异只在耗时）
   - 引用声明：本清单为站点预置缺陷的复现练习，不计入个人发现，不作为对 saucedemo 的产品缺陷主张
 
 ## 说明

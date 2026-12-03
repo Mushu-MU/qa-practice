@@ -21,7 +21,7 @@
 
 预期在执行前落盘：_d4_expectations.json 单独提交为 915cbde（SHA256 87c972533e4f2a5d43d937f6b05c53d4af1890e9724e6e12e5a2f99a1f0f85ee），结果与截图在之后的提交里，git 历史本身即是时序证据。
 
-采集脚本：采集D4证据.py（主证据）、采集D4补充证据.py（error_user 连带事实）。主证据是脚本输出 证据/SW-DEF-evidence.json（collected_at 2026-12-03 13:21:33，Chrome 158.0.0.0）与 证据/SW-DEF-supplement.json（13:24:02）；截图只作辅助。
+采集脚本：采集D4证据.py（主证据）、采集D4补充证据.py（error_user 连带事实）。主证据是脚本输出 证据/SW-DEF-evidence.json（collected_at 2026-12-03 13:21:33，Chrome 158.0.0.0）与 证据/SW-DEF-supplement.json（13:24:02）；截图只作辅助。截图共 20 个文件，按 git blob 去重后只有 11 个不同画面（口径与统计命令见 §6）——文件数不等于证据数。
 
 ## 2. 逐条记录
 
@@ -89,6 +89,7 @@
 - 实际（实验组）：path_switch_s=5.004，登录后首个 JS 往返 5.0 秒，渲染完成后 0.019 秒。
 - 对照组：path_switch_s=0.018，首个往返 0.012 秒，post_load_roundtrip 0.0 秒。
 - 归类：预设注入缺陷（性能劣化）。两者商品数均为 6，排除「数据量不同」。
+- 截图说明：008-a 与 008-b 是同一个 blob（相同画面）。性能缺陷在画面上不可见，截图只能证明「两个账号都到达了 /inventory.html」；本条的唯一判据是 证据/SW-DEF-evidence.json 里的 path_switch_s（5.004 vs 0.018）。
 
 ### SW-DEF-009 problem_user：购物车页
 
@@ -123,7 +124,22 @@
 
 ## 6. 截图清单（辅助证据）
 
-每条的对照与实验各一张，命名 SW-DEF-00x-a.png（对照）/ SW-DEF-00x-b.png（实验），共 20 张（004、005 各多一张 -c）。判据在 证据/SW-DEF-evidence.json，截图只证明「这一步确实发生过」。
+文件 20 个：每条 SW-DEF-00x 的 a=对照、b=实验各一张，004/005 另有 -c。命名 SW-DEF-00x-a.png（对照）/ SW-DEF-00x-b.png（实验）。
 
-核实命令：ls screenshots/ | grep -c SW-DEF → 20。
+按 git blob 哈希去重后只有 **11 个不同画面**，不是 20 份独立证据：
+
+| 重复组（blob 前 7 位） | 文件 | 为什么相同 |
+| --- | --- | --- |
+| ee4a705 | 001-a、006-a、007-a、008-a、008-b | 都是 standard_user 的商品列表页（同一屏） |
+| 1895879 | 001-b、002-b | 都是 problem_user 的商品列表页（6 图全为 sl-404） |
+| 078fb4d | 004-b、004-c、005-b、005-c | 都是 error_user 的结算概览页 |
+| b0a8cbb | 009-a、009-b | 观测项本就无差异，两组画面应当一样 |
+
+其余 7 个为独立画面：002-a、003-a、003-b、004-a、005-a、006-b、007-b。
+
+去重统计命令（`ls | grep -c` 只数文件个数，不能当证据数）：
+
+    git ls-tree -r HEAD screenshots/ | grep SW-DEF | awk '{print $3}' | sort -u | wc -l    → 11
+
+判据在 证据/SW-DEF-evidence.json，截图只证明「这一步确实发生过」。008 连这点也要打折：008-a 与 008-b 同 blob，性能差异在画面上不可见，截图只证明两账号都到达了 /inventory.html。
 
