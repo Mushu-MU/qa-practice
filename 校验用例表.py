@@ -53,6 +53,9 @@ def check_sheet(ws, name):
         for ref in re.findall(r"(?:TC|SW)-[A-Z]+-\d+", res):
             if ref != cid:
                 errors.append("[%s]第%d行 %s：执行结果引用了别人的编号 %s（错位）" % (name, r, cid, ref))
+        for evf in re.findall(r"证据/[^\s；，。]+?\.json", res):
+            if not os.path.exists(os.path.join(BASE, evf)):
+                errors.append("[%s]第%d行 %s：证据文件缺失 %s" % (name, r, cid, evf))
         for shot in re.findall(r"((?:TC|SW)-[A-Z]+-\d+[a-z]?)\.png", res):
             if not os.path.exists(os.path.join(SHOT_DIR, shot + ".png")):
                 errors.append("[%s]第%d行 %s：截图缺失 %s.png" % (name, r, cid, shot))

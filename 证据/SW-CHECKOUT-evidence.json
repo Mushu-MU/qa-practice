@@ -1,0 +1,155 @@
+{
+  "collected_at": "2026-12-03 13:10:13",
+  "chrome": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+  "note": "D3 复核采集：同一套 CDP 脚本重放，输出脚本判据；截图只证发生过，判据在这里",
+  "cases": {
+    "SW-CHECKOUT-001": {
+      "path": "/checkout-step-one.html",
+      "doc_title": "Swag Labs",
+      "h2": "Checkout: Your Information",
+      "input_ids": [
+        "first-name",
+        "last-name",
+        "postal-code",
+        "continue"
+      ],
+      "has_continue": true
+    },
+    "SW-CHECKOUT-002": {
+      "path": "/checkout-step-one.html",
+      "error_count": 1,
+      "error_text": "Error: First Name is required"
+    },
+    "SW-CHECKOUT-003": {
+      "path": "/checkout-step-one.html",
+      "error_count": 1,
+      "error_text": "Error: Last Name is required"
+    },
+    "SW-CHECKOUT-004": {
+      "path": "/checkout-step-one.html",
+      "error_count": 1,
+      "error_text": "Error: Postal Code is required"
+    },
+    "SW-CHECKOUT-005": {
+      "path": "/checkout-step-one.html",
+      "error_count": 1,
+      "error_text": "Error: First Name is required"
+    },
+    "SW-CHECKOUT-006": {
+      "path": "/checkout-step-two.html"
+    },
+    "SW-CHECKOUT-007": {
+      "subtotal_text": "Item total: $29.99",
+      "tax_text": "Tax: $2.40",
+      "total_text": "Total: $32.39",
+      "subtotal_c": 2999,
+      "tax_c": 240,
+      "total_c": 3239,
+      "item_count": 1,
+      "unit_prices_c": [
+        2999
+      ],
+      "sum_unit_price_c": 2999,
+      "diff_sum_vs_subtotal": 0,
+      "diff_subtotal_tax_total": 0,
+      "rate_tax_over_subtotal": 0.080027
+    },
+    "SW-CHECKOUT-012": {
+      "before": {
+        "path": "/checkout-step-two.html",
+        "subtotal": "Item total: $29.99",
+        "tax": "Tax: $2.40",
+        "total": "Total: $32.39",
+        "summary_html_sha1": "f30477864f2a97dceb38ba5d413b6b580f599bce"
+      },
+      "after": {
+        "path": "/checkout-step-two.html",
+        "subtotal": "Item total: $29.99",
+        "tax": "Tax: $2.40",
+        "total": "Total: $32.39",
+        "summary_html_sha1": "f30477864f2a97dceb38ba5d413b6b580f599bce"
+      },
+      "all_strings_equal": true
+    },
+    "SW-CHECKOUT-009": {
+      "path_after": "/inventory.html",
+      "badge_before": "1",
+      "badge_after": "1",
+      "cart_contents": "[4]"
+    },
+    "SW-CHECKOUT-008": {
+      "subtotal_text": "Item total: $129.94",
+      "tax_text": "Tax: $10.40",
+      "total_text": "Total: $140.34",
+      "subtotal_c": 12994,
+      "tax_c": 1040,
+      "total_c": 14034,
+      "item_count": 6,
+      "unit_prices_c": [
+        2999,
+        999,
+        1599,
+        4999,
+        799,
+        1599
+      ],
+      "sum_unit_price_c": 12994,
+      "diff_sum_vs_subtotal": 0,
+      "diff_subtotal_tax_total": 0,
+      "rate_tax_over_subtotal": 0.080037,
+      "tax_at_8pct_c": 1040,
+      "diff_tax_vs_8pct": 0
+    },
+    "SW-CHECKOUT-011": {
+      "path": "/checkout-complete.html",
+      "h2": "Thank you for your order!",
+      "text": "Your order has been dispatched, and will arrive just as fast as the pony can get there!",
+      "innerText_len": 276,
+      "innerText_sha256": "71367261216b859fb85c4fbc528dc4df14a1745423a983c1779de4c92dbc1eb1",
+      "path_after_back": "/inventory.html",
+      "badge_after_back": null,
+      "remove_after_back": 6,
+      "cart_contents_after_back": null
+    },
+    "SW-CHECKOUT-010": {
+      "cart_contents_cleared": null,
+      "path": "/checkout-step-one.html",
+      "form_rendered": true,
+      "path_after_continue": "/checkout-step-two.html",
+      "money": {
+        "subtotal_text": "Item total: $0",
+        "tax_text": "Tax: $0.00",
+        "total_text": "Total: $0.00",
+        "subtotal_c": 0,
+        "tax_c": 0,
+        "total_c": 0
+      },
+      "complete": {
+        "path": "/checkout-complete.html",
+        "h2": "Thank you for your order!",
+        "innerText_len": 276,
+        "innerText_sha256": "71367261216b859fb85c4fbc528dc4df14a1745423a983c1779de4c92dbc1eb1"
+      },
+      "complete_identical_to_normal": true,
+      "complete_text_head": "Open Menu\nSwag Labs\nCheckout: Complete!\nThank you for your order!\nYour order has been dispatched, and will arrive just as fast as the pony can get there!\nBack Home\nGenerate PDF order\nX\nFacebook\nLinkedIn\n© 2026 Sauce Labs. All Rights Reserved. Terms of Service | Privacy Policy"
+    }
+  },
+  "summary": {
+    "replayed_all": true,
+    "007": {
+      "item_count": 1,
+      "diff_sum_vs_subtotal": 0,
+      "diff_subtotal_tax_total": 0,
+      "rate": 0.080027
+    },
+    "008": {
+      "item_count": 6,
+      "diff_sum_vs_subtotal": 0,
+      "diff_subtotal_tax_total": 0,
+      "diff_tax_vs_8pct": 0,
+      "rate": 0.080037
+    },
+    "012_refresh_identical": true,
+    "010_complete_page_identical_to_normal": true
+  }
+}
