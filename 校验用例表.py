@@ -12,7 +12,7 @@ SHEETS = ["测试用例", "saucedemo"]
 DEF_SHEET = "saucedemo-DEF"
 FUZZY = ["显示正常", "无异常", "一切正常", "正常显示"]
 ID_RE = re.compile(r"^(TC|SW)-[A-Z]+-\d+$")
-SHOT_RE = re.compile(r"^((?:TC|SW)-[A-Z]+-\d+)(?:-?[a-z])?\.png$")
+SHOT_RE = re.compile(r"^((?:TC|SW)-[A-Z]+-\d+)(?:-?[a-z]+)*\.png$")
 ALLOWED_DEF = ("预设注入缺陷", "观测项")
 
 errors, stats, all_ids = [], {}, set()
@@ -144,7 +144,7 @@ for name in list(stats.keys()):
     if not st:
         continue
     own = [f for k, v in files.items() for f in v if k in st["ids"]]
-    extra = [f for f in own if re.sub(r"(?:-?[a-z])?\.png$", "", f) not in st["ids"]]
+    extra = [f for f in own if re.sub(r"(?:-?[a-z]+)*\.png$", "", f) not in st["ids"]]
     if name == DEF_SHEET:
         print("[%s] 条目 %d｜预设注入 %d｜观测项 %d｜截图 %d 个文件（去重后 %d 个不同画面）%s" % (
             name, st["total"], st.get("preset", 0), st.get("obs", 0), len(own), distinct_pictures(own),
