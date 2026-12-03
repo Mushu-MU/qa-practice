@@ -1,0 +1,42 @@
+{
+  "collected_at": "2026-12-03 13:16:55",
+  "chrome": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+  "normalization": "取 document.documentElement.outerHTML，仅移除 React 注入的 data-reactroot 属性，其余原样（不改空白、不改 id）",
+  "pages": {
+    "normal_1_item": {
+      "path": "/checkout-complete.html",
+      "h2": "Thank you for your order!",
+      "innerText_len": 276,
+      "innerText_sha256": "71367261216b859fb85c4fbc528dc4df14a1745423a983c1779de4c92dbc1eb1",
+      "raw_html_len": 10991,
+      "raw_html_sha256": "4afd057d45e21c0641627cfb70b944c4b2bec8d5945a088e7d393820eb187026",
+      "norm_html_len": 10991,
+      "norm_html_sha256": "4afd057d45e21c0641627cfb70b944c4b2bec8d5945a088e7d393820eb187026",
+      "norm_html_head": "<html lang=\"en\"><head>\n  <meta charset=\"utf-8\">\n  <link rel=\"icon\" href=\"/favicon.ico\">\n  <meta name=\"robots\" content=\"noindex\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <meta name=\"theme-color\" content=\"#ffffff\">\n  <meta name=\"description\" content=\"Sauce Labs Swag La"
+    },
+    "empty_cart": {
+      "path": "/checkout-complete.html",
+      "h2": "Thank you for your order!",
+      "innerText_len": 276,
+      "innerText_sha256": "71367261216b859fb85c4fbc528dc4df14a1745423a983c1779de4c92dbc1eb1",
+      "raw_html_len": 10991,
+      "raw_html_sha256": "4afd057d45e21c0641627cfb70b944c4b2bec8d5945a088e7d393820eb187026",
+      "norm_html_len": 10991,
+      "norm_html_sha256": "4afd057d45e21c0641627cfb70b944c4b2bec8d5945a088e7d393820eb187026",
+      "norm_html_head": "<html lang=\"en\"><head>\n  <meta charset=\"utf-8\">\n  <link rel=\"icon\" href=\"/favicon.ico\">\n  <meta name=\"robots\" content=\"noindex\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <meta name=\"theme-color\" content=\"#ffffff\">\n  <meta name=\"description\" content=\"Sauce Labs Swag La"
+    }
+  },
+  "comparison": {
+    "innerText_equal": true,
+    "raw_html_equal": true,
+    "norm_html_equal": true,
+    "raw_html_len": [
+      10991,
+      10991
+    ],
+    "norm_html_len": [
+      10991,
+      10991
+    ]
+  }
+}
