@@ -11,3 +11,5 @@ _*.json
 .chrome-profile/
 .DS_Store
 Thumbs.db
+# 本地探测临时文件
+_*.png
