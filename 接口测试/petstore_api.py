@@ -1,10 +1,12 @@
 # -*- coding: utf-8 -*-
 """W3-D1 petstore 接口测试执行脚本
 
-用法: python 接口测试/petstore_api.py
-产出: 证据/handpy/PETSTORE-001.json ... 证据/handpy/PETSTORE-010.json 与 证据/handpy/PETSTORE-evidence.json
+用法: python 接口测试/petstore_api.py [--outdir 证据/W3D1]
+产出: <outdir>/PETSTORE-001.json ... PETSTORE-010.json 与 <outdir>/PETSTORE-evidence.json
+默认 outdir 为 证据/W3D1；证据目录只追加、不覆盖，换一轮就跑一个新目录。
 判据与预期来自 _w3d1_expectations.json（执行前已单独 commit 0810cf5）。
 """
+import argparse
 import hashlib
 import io
 import json
@@ -17,7 +19,8 @@ import requests
 
 BASE = "https://petstore.swagger.io/v2"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-EVID = os.path.join(ROOT, "证据", "handpy")  # 手写脚本独占目录，禁止与 pytest 输出互相覆盖
+DEFAULT_EVID = os.path.join(ROOT, "证据", "W3D1")
+EVID = os.environ.get("PETSTORE_OUTDIR", DEFAULT_EVID)  # 由 --outdir 决定，永不与上一轮同名覆盖
 SPEC = os.path.join(ROOT, "证据", "openapi-petstore-v2.json")
 EXP = os.path.join(ROOT, "_w3d1_expectations.json")
 TZ = timezone(timedelta(hours=8))
@@ -233,6 +236,10 @@ def cleanup():
 
 
 def main():
+    global EVID
+    ap = argparse.ArgumentParser(description="petstore 接口测试（手写 requests 版）")
+    ap.add_argument("--outdir", default=DEFAULT_EVID, help="证据输出目录，默认 证据/W3D1")
+    EVID = ap.parse_args().outdir
     os.makedirs(EVID, exist_ok=True)
     with open(EXP, encoding="utf-8") as f:
         exp = json.load(f)

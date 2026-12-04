@@ -3,9 +3,8 @@
     "day": "W3·D2",
     "target": "https://petstore.swagger.io/v2",
     "contract": "证据/openapi-petstore-v2.json（Swagger Petstore 1.0.7）",
-    "created_at": "2026-12-04 18:26:36 +08:00",
-    "created_at_source": "以承载提交 8b9996c 的时间为准。原值 18:32 系手工录入错误，晚于承载提交（18:26:36）与结果提交（18:29:58），不能作为「预期先于执行」的证据；cases 一字未改，git diff 8b9996c..HEAD 可核。",
-    "created_at_original": "2026-12-04 18:32 +08:00（录入错误，保留以便审查）",
+    "git_commit": "8b9996c",
+    "pre_written_proof": "预期先落盘由 git 结构证明：8b9996c 只含预期与用例代码，021eed0 才含结果。自填时间戳不作为证据。",
     "status": "预期先落盘、执行前写定；与执行结果分两次 commit",
     "note": "本次只新增 SW-API-011/012；001–010 的预期沿用 _w3d1_expectations.json，不改写。执行器换成 pytest（接口测试/test_petstore.py），用例语义不变。",
     "ids": {

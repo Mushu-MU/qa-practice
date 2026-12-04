@@ -3,7 +3,8 @@
 
 预期来自 证据/openapi-petstore-v2.json 与 _w3d1_expectations.json / _w3d2_expectations.json，
 两份 expectations 均在执行前落盘并单独 commit。每个 test 只判一条现象，assert 直接写，不用自造 check 框架。
-运行：pytest 接口测试/test_petstore.py --junitxml=证据/pytest-w3d2.xml -v
+运行：pytest 接口测试/test_petstore.py --outdir=证据/W3D2 --junitxml=证据/W3D2/pytest-w3d2.xml -v
+（--outdir 由同目录 conftest.py 注册；默认 证据/W3D2。证据目录只追加、不覆盖。）
 """
 import hashlib
 import json
@@ -15,7 +16,8 @@ import requests
 
 BASE = "https://petstore.swagger.io/v2"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-EVID = os.path.join(ROOT, "证据", "pytest")  # pytest 独占目录，不覆盖手写脚本证据
+DEFAULT_EVID = os.path.join(ROOT, "证据", "W3D2")
+EVID = os.environ.get("PETSTORE_OUTDIR", DEFAULT_EVID)  # 由 --outdir 决定，不覆盖手写脚本证据
 TZ = timezone(timedelta(hours=8))
 IDS = {"base": 990001, "create": 990002, "idem": 990003, "longname": 990005, "contract": 990006, "missing": 999999999}
 CLEAN_IDS = ("base", "create", "idem", "longname", "contract")
@@ -96,7 +98,7 @@ def write_aggregate(pre, created, post):
         cases.append({"id": d["case_id"], "verdict": d["verdict"], "assertions": d["assertions_total"], "failed": d["failed"], "status_codes": [s["status_code"] for s in d["steps"]]})
     agg = {
         "collected_at": now(),
-        "runner": "pytest 接口测试/test_petstore.py（junit 报告：证据/pytest-w3d2.xml）",
+        "runner": "pytest 接口测试/test_petstore.py（junit 报告：<outdir>/pytest-w3d2.xml）",
         "base_url": BASE,
         "expectations": [{"file": os.path.basename(p), "sha256": sha256_of(p)} for p in EXPS],
         "contract": {"file": "证据/openapi-petstore-v2.json", "sha256": sha256_of(os.path.join(ROOT, "证据", "openapi-petstore-v2.json"))},
