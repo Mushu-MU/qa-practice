@@ -40,6 +40,10 @@
         <boolProp name="ThreadGroup.same_user_on_next_iteration">true</boolProp>
       </ThreadGroup>
       <hashTree>
+        <ConstantTimer guiclass="ConstantTimerGui" testclass="ConstantTimer" testname="Pacing (pause ms)" enabled="true">
+          <stringProp name="ConstantTimer.delay">${__P(pause,0)}</stringProp>
+        </ConstantTimer>
+        <hashTree/>
         <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="GET findByStatus" enabled="true">
           <stringProp name="HTTPSampler.path">/pet/findByStatus?status=available</stringProp>
           <stringProp name="HTTPSampler.method">GET</stringProp>
