@@ -1,0 +1,43 @@
+{
+  "case_id": "SW-API-008",
+  "collected_at": "2026-12-04 18:12:51 +0800",
+  "base_url": "https://petstore.swagger.io/v2",
+  "steps": [
+    {
+      "method": "GET",
+      "url": "https://petstore.swagger.io/v2/pet/abc",
+      "params": null,
+      "request_body": null,
+      "status_code": 404,
+      "content_type": "application/json",
+      "elapsed_ms": 1250,
+      "response_text": "{\"code\":404,\"type\":\"unknown\",\"message\":\"java.lang.NumberFormatException: For input string: \\\"abc\\\"\"}",
+      "response_json": {
+        "code": 404,
+        "type": "unknown",
+        "message": "java.lang.NumberFormatException: For input string: \"abc\""
+      }
+    }
+  ],
+  "assertions": [
+    {
+      "name": "状态码为 4xx（400 或 404）",
+      "expected": "400 或 404",
+      "actual": 404,
+      "ok": true
+    },
+    {
+      "name": "不是 5xx",
+      "expected": "<500",
+      "actual": 404,
+      "ok": true
+    },
+    {
+      "name": "不是 200",
+      "expected": "非 200",
+      "actual": 404,
+      "ok": true
+    }
+  ],
+  "verdict": "通过：状态码为 4xx（400 或 404）; 不是 5xx; 不是 200"
+}

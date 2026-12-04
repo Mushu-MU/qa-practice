@@ -1,6 +1,6 @@
 {
   "case_id": "SW-API-003",
-  "collected_at": "2026-12-04 18:28:43 +0800",
+  "collected_at": "2026-12-04 18:36:25 +0800",
   "base_url": "https://petstore.swagger.io/v2",
   "steps": [
     {
@@ -17,7 +17,7 @@
       },
       "status_code": 200,
       "content_type": "application/json",
-      "elapsed_ms": 1449,
+      "elapsed_ms": 1347,
       "response_text": "{\"id\":990002,\"name\":\"qa-w3d1-created\",\"photoUrls\":[\"https://example.com/c.png\"],\"tags\":[],\"status\":\"pending\"}",
       "response_json": {
         "id": 990002,
@@ -36,7 +36,7 @@
       "request_body": null,
       "status_code": 200,
       "content_type": "application/json",
-      "elapsed_ms": 1254,
+      "elapsed_ms": 1256,
       "response_text": "{\"id\":990002,\"name\":\"qa-w3d1-created\",\"photoUrls\":[\"https://example.com/c.png\"],\"tags\":[],\"status\":\"pending\"}",
       "response_json": {
         "id": 990002,

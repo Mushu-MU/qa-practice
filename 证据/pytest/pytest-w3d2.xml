@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="0" tests="12" time="41.374" timestamp="2026-12-04T18:36:10.708708+08:00" hostname="MuShu"><testcase classname="接口测试.test_petstore" name="test_001_get_existing_pet" time="10.647" /><testcase classname="接口测试.test_petstore" name="test_002_get_missing_pet" time="1.358" /><testcase classname="接口测试.test_petstore" name="test_003_post_then_read_back" time="2.609" /><testcase classname="接口测试.test_petstore" name="test_004_put_then_read_back" time="2.492" /><testcase classname="接口测试.test_petstore" name="test_005_delete_then_read_back" time="2.686" /><testcase classname="接口测试.test_petstore" name="test_invalid_id[SW-API-006--1-\u8d1f\u6570 id]" time="1.274" /><testcase classname="接口测试.test_petstore" name="test_invalid_id[SW-API-008-abc-\u975e\u6570\u5b57 id]" time="1.261" /><testcase classname="接口测试.test_petstore" name="test_007_very_long_name" time="2.504" /><testcase classname="接口测试.test_petstore" name="test_009_double_delete" time="5.140" /><testcase classname="接口测试.test_petstore" name="test_010_invalid_enum" time="1.296"><failure message="AssertionError: 预期 400，实际 200，body=[]&#10;assert False">def test_010_invalid_enum():
+        steps = []
+        r = call(steps, "GET", "/pet/findByStatus", params={"status": "not-a-status"})
+        ok = r.status_code == 400
+        save("SW-API-010", steps, [chk("状态码 400（契约：400 Invalid status value）", "400", r.status_code, ok)])
+&gt;       assert ok, "预期 400，实际 %d，body=%s" % (r.status_code, r.text[:120])
+E       AssertionError: 预期 400，实际 200，body=[]
+E       assert False
+
+接口测试\test_petstore.py:266: AssertionError</failure></testcase><testcase classname="接口测试.test_petstore" name="test_011_post_pet_success_code" time="1.650" /><testcase classname="接口测试.test_petstore" name="test_012_error_body_leaks_exception" time="7.913"><failure message="AssertionError: 响应体回显实现细节：['Exception', 'NumberFormatException', 'java.']&#10;assert not ['Exception', 'NumberFormatException', 'java.']">def test_012_error_body_leaks_exception():
+        steps = []
+        r = call(steps, "GET", "/pet/abc")
+        body = r.text or ""
+        in_4xx = 400 &lt;= r.status_code &lt; 500
+        leaks = [w for w in ("Exception", "NumberFormatException", "java.") if w in body]
+        save("SW-API-012", steps, [
+            chk("状态码为 4xx", "4xx", r.status_code, in_4xx),
+            chk("响应体不含 Exception / NumberFormatException / java.", "不含", leaks or "不含", not leaks),
+        ])
+        assert in_4xx, "预期 4xx，实际 %d" % r.status_code
+&gt;       assert not leaks, "响应体回显实现细节：%s" % leaks
+E       AssertionError: 响应体回显实现细节：['Exception', 'NumberFormatException', 'java.']
+E       assert not ['Exception', 'NumberFormatException', 'java.']
+
+接口测试\test_petstore.py:288: AssertionError</failure></testcase></testsuite></testsuites>

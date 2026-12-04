@@ -2,7 +2,7 @@
 """W3-D1 petstore 接口测试执行脚本
 
 用法: python 接口测试/petstore_api.py
-产出: 证据/PETSTORE-001.json ... 证据/PETSTORE-010.json 与 证据/PETSTORE-evidence.json
+产出: 证据/handpy/PETSTORE-001.json ... 证据/handpy/PETSTORE-010.json 与 证据/handpy/PETSTORE-evidence.json
 判据与预期来自 _w3d1_expectations.json（执行前已单独 commit 0810cf5）。
 """
 import hashlib
@@ -17,9 +17,9 @@ import requests
 
 BASE = "https://petstore.swagger.io/v2"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-EVID = os.path.join(ROOT, "证据")
+EVID = os.path.join(ROOT, "证据", "handpy")  # 手写脚本独占目录，禁止与 pytest 输出互相覆盖
+SPEC = os.path.join(ROOT, "证据", "openapi-petstore-v2.json")
 EXP = os.path.join(ROOT, "_w3d1_expectations.json")
-SPEC = os.path.join(EVID, "openapi-petstore-v2.json")
 TZ = timezone(timedelta(hours=8))
 TIMEOUT = 25
 

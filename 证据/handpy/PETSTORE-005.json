@@ -1,0 +1,52 @@
+{
+  "case_id": "SW-API-005",
+  "collected_at": "2026-12-04 18:12:46 +0800",
+  "base_url": "https://petstore.swagger.io/v2",
+  "steps": [
+    {
+      "method": "DELETE",
+      "url": "https://petstore.swagger.io/v2/pet/990002",
+      "params": null,
+      "request_body": null,
+      "status_code": 200,
+      "content_type": "application/json",
+      "elapsed_ms": 1244,
+      "response_text": "{\"code\":200,\"type\":\"unknown\",\"message\":\"990002\"}",
+      "response_json": {
+        "code": 200,
+        "type": "unknown",
+        "message": "990002"
+      }
+    },
+    {
+      "method": "GET",
+      "url": "https://petstore.swagger.io/v2/pet/990002",
+      "params": null,
+      "request_body": null,
+      "status_code": 404,
+      "content_type": "application/json",
+      "elapsed_ms": 1253,
+      "response_text": "{\"code\":1,\"type\":\"error\",\"message\":\"Pet not found\"}",
+      "response_json": {
+        "code": 1,
+        "type": "error",
+        "message": "Pet not found"
+      }
+    }
+  ],
+  "assertions": [
+    {
+      "name": "DELETE 返回 200",
+      "expected": "200",
+      "actual": 200,
+      "ok": true
+    },
+    {
+      "name": "删除后 GET 返回 404",
+      "expected": "404",
+      "actual": 404,
+      "ok": true
+    }
+  ],
+  "verdict": "通过：DELETE 返回 200; 删除后 GET 返回 404"
+}

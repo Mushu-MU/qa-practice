@@ -36,7 +36,7 @@
       },
       "status_code": 200,
       "content_type": "application/json",
-      "elapsed_ms": 1274,
+      "elapsed_ms": 1260,
       "response_text": "{\"id\":990001,\"name\":\"qa-w3d1-base\",\"photoUrls\":[\"https://example.com/base.png\"],\"tags\":[],\"status\":\"available\"}",
       "response_json": {
         "id": 990001,

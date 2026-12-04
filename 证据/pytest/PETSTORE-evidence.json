@@ -1,5 +1,5 @@
 {
-  "collected_at": "2026-12-04 18:29:09 +0800",
+  "collected_at": "2026-12-04 18:36:52 +0800",
   "runner": "pytest 接口测试/test_petstore.py（junit 报告：证据/pytest-w3d2.xml）",
   "base_url": "https://petstore.swagger.io/v2",
   "expectations": [
@@ -9,7 +9,7 @@
     },
     {
       "file": "_w3d2_expectations.json",
-      "sha256": "ce98f36a315671f01b06f4e3849eb3db14e8d457fc830df07c0ab3fcfec2f42a"
+      "sha256": "c122d89196a5671a096dde7712a0ed701e24b88a210ac64356d6d1afcee743c4"
     }
   ],
   "contract": {
@@ -54,7 +54,7 @@
         },
         "status_code": 200,
         "content_type": "application/json",
-        "elapsed_ms": 1274,
+        "elapsed_ms": 1260,
         "response_text": "{\"id\":990001,\"name\":\"qa-w3d1-base\",\"photoUrls\":[\"https://example.com/base.png\"],\"tags\":[],\"status\":\"available\"}",
         "response_json": {
           "id": 990001,

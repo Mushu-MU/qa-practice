@@ -7,7 +7,7 @@
 
 12 条接口用例（W3·D1 10 条 + W3·D2 补 2 条），全部真跑：**通过 10 条，失败 2 条（SW-API-010 枚举校验、SW-API-012 异常回显），阻塞 0 条**。
 
-- 主证据：证据/PETSTORE-001.json 到 PETSTORE-010.json（每次请求的方法、URL、请求体、状态码、Content-Type、耗时、响应原文全文），聚合索引 证据/PETSTORE-evidence.json。
+- 主证据分两个目录，互不覆盖：手写脚本一轮在 证据/handpy/PETSTORE-001..010.json（10 份，取自提交 9e8bb77 的首次运行原件），pytest 一轮在 证据/pytest/PETSTORE-001..012.json；每份含方法、URL、请求体、状态码、Content-Type、耗时与响应原文全文。两轮的聚合索引是 证据/pytest/PETSTORE-evidence.json（runner 字段写明执行器）。目录约定见 证据/说明.md。
 - 契约原件：证据/openapi-petstore-v2.json，SHA256 前 16 位 bb116730d391e330。
 - 预期文件 SHA256 前 16 位 bf02f53fab6d6f65（= 本轮重跑后聚合 JSON 里的 expectations_sha256）。提交 0810cf5 里的原文件是 639f9f365d95c6cd，差异仅来自 meta 两处勘误（created_at 与 contract.note），cases 一字未改，git diff 可证。
 - 本模块没有截图。接口测试的主证据是响应原文，截图只能证明「页面长什么样」，证明不了状态码与字段类型。
@@ -19,7 +19,7 @@
 3. **created_at 自相矛盾**：原是 2026-12-04 18:20 +08:00，而承载它的提交 0810cf5 是 18:11:02。已改为 18:11:02（取提交时间戳），并加 created_at_source 说明；cases 未动。
 4. **§6.1 cleanup 误述**：原写「四次 404」，实测 990001→200、990002→404、990003→404、990005→200。已改正，并说明两个 200 恰好证明清理必要。
 
-> 勘误不 rewrite 历史：0810cf5 里的原文件保持原样，本次改动是后续独立提交。
+> 勘误不 rewrite 历史：0810cf5 里的原文件保持原样，本次改动是后续独立提交。证据目录约定见 证据/说明.md。
 
 ## 1. 判据分层（这三层缺一层就不算测完）
 
@@ -82,9 +82,9 @@
 
 ## 5. 数字口径与核实方式
 
-- 用例数 12、通过 10、失败 2：来自 校验用例表.py 输出「[petstore] 用例 12｜通过 10｜失败 2｜阻塞 0」与 证据/PETSTORE-evidence.json 的 cases 数组（12 项）。
+- 用例数 12、通过 10、失败 2：来自 校验用例表.py 输出「[petstore] 用例 12｜通过 10｜失败 2｜阻塞 0」与 证据/pytest/PETSTORE-evidence.json 的 cases 数组（12 项）。
 - 断言总数：001 6 条、002 2 条、003 6 条、004 5 条、005 2 条、006 3 条、007 4 条、008 3 条、009 4 条、010 1 条、011 1 条、012 2 条，合计 39 条；失败 2 条（010、012）。001–010 的部分 36 条与手写脚本逐例相同。上一版写「37 条、失败 2 条」是错的：010 的「状态码 400」与「非 200」在 200 时同真同假，同一条断言数了两遍，等于把 1 个缺陷放大成 2 条。断言数 ≠ 缺陷数。
-- 重跑命令：PYTHONIOENCODING=utf-8 python 接口测试/petstore_api.py ，产物覆盖 证据/PETSTORE-*.json。勘误后于 2026-12-04 18:21:14 重跑（证据 collected_at），断言 36 条、失败 1 条；初跑产物已被同一脚本、同一预期覆盖，覆盖面不变。
+- 重跑命令：PYTHONIOENCODING=utf-8 python 接口测试/petstore_api.py ，产物写入 证据/handpy/。勘误后于 2026-12-04 18:21:49 重跑过一次，那次写的是顶层 证据/PETSTORE-*.json，覆盖了 18:12:59 的首次运行原件（事故经过见 §7.5 与 §8）。现在顶层那批已删除，首次运行原件已从提交 9e8bb77 原样恢复到 证据/handpy/。
 
 ## 6. 局限与不确定性
 
@@ -97,12 +97,12 @@
 ## 7. W3·D2：pytest 重构与 2 条新用例（2026-12-04 18:2x）
 ### 7.1 重构做法
 - 测试代码 接口测试/test_petstore.py：预期数据来自 _w3d1_expectations.json / _w3d2_expectations.json（均执行前落盘、单独 commit）。
-- 006/008 用 @pytest.mark.parametrize 驱动（负数 id / 非数字 id）；module 级 autouse fixture 负责前置清理 + 建基线 990001 + 后置清理，前后置返回码落盘 证据/pytest-w3d2-fixtures.json。
+- 006/008 用 @pytest.mark.parametrize 驱动（负数 id / 非数字 id）；module 级 autouse fixture 负责前置清理 + 建基线 990001 + 后置清理，前后置返回码落盘 证据/pytest/pytest-w3d2-fixtures.json。
 - 断言直接写 assert，不再自造 check 框架；SW-API-010 只保留一条 assert（状态码 400），避免重复计数。
-- 命令：pytest 接口测试/test_petstore.py --junitxml=证据/pytest-w3d2.xml -v
-- junit 摘要（证据/pytest-w3d2.xml 的 testsuite 属性）：tests=12、errors=0、failures=2、skipped=0、time=40.623、timestamp=2026-12-04T18:28:29。
-- 控制台摘要：2 failed, 10 passed in 40.64s。
-- 口径说明：任务里写的「13 passed / 2 failed」与实际不符——12 条用例对应 12 个 test，实际是 10 passed / 2 failed。没有为了凑数字把用例拆成多条 test。
+- 命令：pytest 接口测试/test_petstore.py --junitxml=证据/pytest/pytest-w3d2.xml -v
+- junit 摘要（证据/pytest/pytest-w3d2.xml 的 testsuite 属性）：tests=12、errors=0、failures=2、skipped=0、time=41.374、timestamp=2026-12-04T18:36:10。
+- 控制台摘要：2 failed, 10 passed in 41.40s。
+- 口径说明：12 条用例对应 12 个 test，实测 10 passed / 2 failed。本报告只引用实测数字，不引入未经核对的期望值。
 
 ### 7.2 与手写脚本的一致性
 | 编号 | 手写脚本（git c91af25） | pytest（本轮） | 一致 |
@@ -111,7 +111,7 @@
 | SW-API-010 | 失败 | 失败 | 是 |
 
 断言数：001–010 手写脚本 36 条、pytest 36 条，逐例为 6/2/6/5/2/3/4/3/4/1。差异只在执行器，不在用例语义。
-核对命令：git show c91af25:证据/PETSTORE-010.json 与 证据/PETSTORE-010.json 比 verdict。
+核对命令：git show c91af25:证据/PETSTORE-010.json（去重后那一版）与 证据/handpy/PETSTORE-010.json（18:12:59 首次运行原件）比 verdict，两者均为「失败」。
 
 ### 7.3 SW-API-011：POST /pet 的成功码与契约冲突
 预期（执行前落盘）：返回 2xx（按 HTTP 创建语义），同时记录契约冲突。实测 2026-12-04 18:27 POST /pet（id=990006）→ 200。判定通过；契约只声明 405 Invalid input，冲突记 OBS-API-6（文档缺口，不作服务端缺陷）。
@@ -119,5 +119,30 @@
 ### 7.4 SW-API-012：错误响应回显实现细节，升级为 DEF-API-02
 预期（执行前落盘）：状态码 4xx，且响应体不含 Exception / NumberFormatException / java.。实测 404，body 为 {"code":404,"type":"unknown","message":"java.lang.NumberFormatException: For input string: \"abc\""} → 三个禁词全部命中，合法判失败，升级为 DEF-API-02（P2，信息泄露）。详见 缺陷报告-W3.md。
 
-### 7.5 证据覆盖变化
-pytest 重跑覆盖了 001–010 的同名证据 JSON（同一预期、同一用例、同一接口），手工脚本那一轮的原件保存在提交 c91af25 里，核对：git show c91af25:证据/PETSTORE-001.json。聚合 证据/PETSTORE-evidence.json 现在由 pytest 的 module fixture 结束阶段生成，runner 字段写明执行器，不再手写。
+### 7.5 证据覆盖事故与整改
+
+这一节初版写的是「pytest 重跑覆盖了 001–010 的同名证据 JSON……覆盖面不变」。这句话是在给一个不该发生的操作找合理性，用户复核时直接指明，现按事实重写：
+
+- 18:12:59 手写脚本首次运行，产出顶层 证据/PETSTORE-001..010.json 与 证据/PETSTORE-evidence.json。
+- 18:21:49 为合并 010 的重复断言又跑了一次脚本，同一路径，覆盖了首次运行原件；同时我手工删掉了 010 里的一条断言并改写了 collected_at，`git diff c91af25^ c91af25 -- 证据/PETSTORE-010.json` 可直看到这两处改动。
+- 18:28:29 与 18:36:10 pytest 两次运行，把 001–010 又各覆盖一遍。
+
+结果：「证据 = 执行时刻的原始留痕」这条链在 HEAD 里断了。整改四步：
+
+1. 首次运行原件从提交 9e8bb77 逐份取回、原样写入 证据/handpy/（不改字节，collected_at 仍是 18:12:59）。
+2. 证据按执行器分目录：证据/handpy/ 与 证据/pytest/，两套脚本的 EVID 常量分别指向各自目录，物理上不可能再互相覆盖。
+3. 现行 pytest 一轮的输出在 证据/pytest/，聚合 证据/pytest/PETSTORE-evidence.json 标 runner=pytest、collected_at 2026-12-04 18:36:52。
+4. 顶层旧的 证据/PETSTORE-*.json、证据/PETSTORE-evidence.json、证据/pytest-w3d2.xml、证据/pytest-w3d2-fixtures.json 已删除，避免同名文件再被误读。
+
+## 8. 证据改动记录（时间线，可核对）
+
+| 时间 | 动作 | 产物 |
+| --- | --- | --- |
+| 2026-12-04 18:12:59 | 手写脚本首次运行 | 顶层 证据/PETSTORE-001..010.json（原件） |
+| 18:21:49 | 去重 010 断言后重跑 | 顶层同名文件被覆盖；010 断言 2→1 |
+| 18:28:29 | pytest 首跑 | 顶层 证据/PETSTORE-001..010.json 再被覆盖 |
+| 18:36:10 | pytest 重跑（已分目录） | 证据/pytest/pytest-w3d2.xml、证据/pytest/PETSTORE-001..012.json |
+| 18:36:52 | 聚合生成 | 证据/pytest/PETSTORE-evidence.json |
+| 18:37 起 | 从 9e8bb77 恢复原件 | 证据/handpy/PETSTORE-001..010.json |
+
+规则（同时写进 证据/说明.md）：证据文件一经生成不得事后改写；需要重跑就换目录或换文件名，不覆盖旧证据。为让数字好看去改已生成的证据，比没有证据更糟。

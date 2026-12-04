@@ -15,7 +15,7 @@ import requests
 
 BASE = "https://petstore.swagger.io/v2"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-EVID = os.path.join(ROOT, "证据")
+EVID = os.path.join(ROOT, "证据", "pytest")  # pytest 独占目录，不覆盖手写脚本证据
 TZ = timezone(timedelta(hours=8))
 IDS = {"base": 990001, "create": 990002, "idem": 990003, "longname": 990005, "contract": 990006, "missing": 999999999}
 CLEAN_IDS = ("base", "create", "idem", "longname", "contract")
@@ -99,7 +99,7 @@ def write_aggregate(pre, created, post):
         "runner": "pytest 接口测试/test_petstore.py（junit 报告：证据/pytest-w3d2.xml）",
         "base_url": BASE,
         "expectations": [{"file": os.path.basename(p), "sha256": sha256_of(p)} for p in EXPS],
-        "contract": {"file": "证据/openapi-petstore-v2.json", "sha256": sha256_of(os.path.join(EVID, "openapi-petstore-v2.json"))},
+        "contract": {"file": "证据/openapi-petstore-v2.json", "sha256": sha256_of(os.path.join(ROOT, "证据", "openapi-petstore-v2.json"))},
         "setup": {"pre_cleanup": pre, "create_base": created, "post_cleanup": post},
         "cases": cases,
     }

@@ -1,6 +1,6 @@
 {
   "case_id": "SW-API-011",
-  "collected_at": "2026-12-04 18:29:01 +0800",
+  "collected_at": "2026-12-04 18:36:44 +0800",
   "base_url": "https://petstore.swagger.io/v2",
   "steps": [
     {
@@ -17,7 +17,7 @@
       },
       "status_code": 200,
       "content_type": "application/json",
-      "elapsed_ms": 1304,
+      "elapsed_ms": 1646,
       "response_text": "{\"id\":990006,\"name\":\"qa-w3d2-contract\",\"photoUrls\":[\"https://example.com/c.png\"],\"tags\":[],\"status\":\"available\"}",
       "response_json": {
         "id": 990006,
