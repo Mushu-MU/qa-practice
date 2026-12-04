@@ -41,6 +41,10 @@
 | `复盘-W3.md` | W3 复盘：手改证据这个坑、两条原本会写错的结论、6 条可执行规则 + 3 句简历素材与 5 个追问 |
 | `screenshots/` | 真机执行截图，命名 `TC编号.png` / `SW编号.png`；一条用例可能不止一张（加 a/b/c 后缀），角标类另存 2 倍裁切图（-badge.png） |
 | `性能测试/mock_petstore.py` | 本地 mock petstore（性能测试靶子）：findByStatus 100 条 / 单条与 404 / POST 回显，`--delay-ms` 可注入人为延迟 |
+| `性能测试/petstore-plan.jmx` | JMeter 5.6.3 计划（手写未录制）：三个 sampler 共用一条 Response Assertion 200，线程/爬坡/时长走 -J 参数，监听器只留 Aggregate Report |
+| `性能测试/汇总性能结果.py` | 读 `结果/report-*/statistics.json` 生成结果表并写 `结果/汇总.json`（含 Little's Law 在途数） |
+| `执行记录-性能.md` | W4·D1 执行记录：三档并发 + --delay-ms 50 对照组结果表、拐点判断、瓶颈逐层排除、局限 |
+| `结果/` | 压测证据：`w4d1-{10,50,100,d50}.jtl.gz`（解压后与原始 .jtl 字节一致）+ `report-*/statistics.json` + `汇总.json`；原始 jtl 与 HTML 报告按 .gitignore 不入库，可用 -e -o 重建 |
 | `校验用例表.py` | 用例表自检：编号唯一、执行结果非空、截图引用与编号一一对应；截图按「文件数 / 去重后画面数」两个数报 |
 
 ## 提交规范
@@ -120,6 +124,19 @@
   - JMeter 5.6.3 + Temurin 17（`java -version` / `jmeter -v` 均已跑通）；计划 `性能测试/petstore-plan.jmx` 手写不用录制：Thread Group 线程/爬坡/时长走 `-Jthreads -Jramp -Jduration`，HTTP Request Defaults 指向 `127.0.0.1:${port}`，三个 sampler（findByStatus / 单条 / POST）共用一条 Response Assertion（200），监听器只留 Aggregate Report
   - 命令行：`jmeter -n -t 性能测试/petstore-plan.jmx -Jthreads=10 -Jramp=10 -Jduration=60 -l 结果/w4d1-10.jtl -e -o 结果/report-10`（GUI 里不开 View Results Tree，它本身是瓶颈）
   - 基线实测（`curl -w '%{time_total}'`，本机 loopback，2026-12-04 19:05）：findByStatus 0.002286s、单条 0.001512s、404 0.001445s、POST 0.001611s；`--delay-ms 200` 三次 0.202620 / 0.201580 / 0.201756s——延迟参数确实生效，后面的「应用慢 vs 网络慢」就靠它
+  - 三档并发 + 对照组结果（60s / ramp 10s / think time 0，数字全部取自 `结果/汇总.json`，未手算）：
+
+    | 并发 | 条件 | 样本数 | 平均 RT(ms) | P95 | P99 | 错误率 | 吞吐(req/s) |
+    |---|---|---|---|---|---|---|---|
+    | 10 | delay-0 | 320987 | 1.70 | 3 | 4 | 0.00% | 5356.4 |
+    | 50 | delay-0 | 313666 | 8.75 | 18 | 24 | 0.00% | 5233.7 |
+    | 100 | delay-0 | 299663 | 18.35 | 40 | 52 | 0.00% | 5001.5 |
+    | 50 | delay-50 | 54132 | 50.89 | 52 | 52 | 0.00% | 902.8 |
+
+  - 拐点在 10 之前：吞吐 5356.4 → 5233.7 → 5001.5（100 并发反比 10 低 6.6%），延迟 1.70 → 8.75 → 18.35ms 与并发近似成正比；Little's Law 在途 9.1 / 45.8 / 91.8 说明 10 并发时线程已无空转 → 本机上限 ≈5.3k req/s，加线程只换队列不换吞吐
+  - 瓶颈逐层排除：不是网络（loopback 单请求 1.5–2.3ms）、不是序列化（14KB 的 findByStatus 与 138B 的单条在 10 并发只差 0.16ms）、不是 CPU（16 核，压测中 python 约 1.4 核、JMeter 约 1.3 核）；是应用进程的并发模型（Python 线程 + GIL 的每请求固定开销）叠加同机压测的客户端竞争
+  - 对照组 `--delay-ms 50` + 50 并发：平均 50.89ms、P95 52、P99 52、吞吐 902.8 —— 固定延迟把 RT 抬成平线（P95≈P99），饱和则把尾巴抬起来（delay-0 的 50 并发 P99 24 > P95 18）。判「应用慢」还是「被压垮」看尾巴与吞吐是否随并发变化，不看平均 RT
+  - 逐层证据、复现命令与 5 条局限见 `执行记录-性能.md`；证据 `结果/*.jtl.gz` + `结果/report-*/statistics.json` + `结果/汇总.json`
 
 ## 说明
 

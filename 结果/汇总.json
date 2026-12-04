@@ -1,0 +1,175 @@
+{
+  "source": "JMeter statistics.json (report-<并发>/statistics.json)",
+  "runs": [
+    {
+      "run": "10",
+      "samples": 320987,
+      "errors": 0,
+      "error_pct": 0.0,
+      "mean_ms": 1.7,
+      "median_ms": 2.0,
+      "p90_ms": 3.0,
+      "p95_ms": 3.0,
+      "p99_ms": 4.0,
+      "max_ms": 26.0,
+      "throughput_rps": 5356.4,
+      "little_law_inflight": 9.1,
+      "condition": "delay-0",
+      "threads": 10
+    },
+    {
+      "run": "50",
+      "samples": 313666,
+      "errors": 0,
+      "error_pct": 0.0,
+      "mean_ms": 8.75,
+      "median_ms": 9.0,
+      "p90_ms": 16.0,
+      "p95_ms": 18.0,
+      "p99_ms": 24.0,
+      "max_ms": 59.0,
+      "throughput_rps": 5233.7,
+      "little_law_inflight": 45.8,
+      "condition": "delay-0",
+      "threads": 50
+    },
+    {
+      "run": "100",
+      "samples": 299663,
+      "errors": 0,
+      "error_pct": 0.0,
+      "mean_ms": 18.35,
+      "median_ms": 18.0,
+      "p90_ms": 34.0,
+      "p95_ms": 40.0,
+      "p99_ms": 52.0,
+      "max_ms": 119.0,
+      "throughput_rps": 5001.5,
+      "little_law_inflight": 91.8,
+      "condition": "delay-0",
+      "threads": 100
+    },
+    {
+      "run": "d50",
+      "samples": 54132,
+      "errors": 0,
+      "error_pct": 0.0,
+      "mean_ms": 50.89,
+      "median_ms": 51.0,
+      "p90_ms": 51.0,
+      "p95_ms": 52.0,
+      "p99_ms": 52.0,
+      "max_ms": 78.0,
+      "throughput_rps": 902.8,
+      "little_law_inflight": 45.9,
+      "condition": "delay-50",
+      "threads": 50
+    }
+  ],
+  "samplers": {
+    "10": {
+      "GET findByStatus": {
+        "samples": 106999,
+        "mean_ms": 1.8,
+        "p95_ms": 3.0,
+        "p99_ms": 4.0,
+        "max_ms": 26.0,
+        "errors": 0
+      },
+      "GET pet 1": {
+        "samples": 106995,
+        "mean_ms": 1.64,
+        "p95_ms": 3.0,
+        "p99_ms": 4.0,
+        "max_ms": 9.0,
+        "errors": 0
+      },
+      "POST pet": {
+        "samples": 106993,
+        "mean_ms": 1.65,
+        "p95_ms": 3.0,
+        "p99_ms": 4.0,
+        "max_ms": 8.0,
+        "errors": 0
+      }
+    },
+    "50": {
+      "GET findByStatus": {
+        "samples": 104572,
+        "mean_ms": 8.85,
+        "p95_ms": 18.0,
+        "p99_ms": 24.0,
+        "max_ms": 48.0,
+        "errors": 0
+      },
+      "GET pet 1": {
+        "samples": 104554,
+        "mean_ms": 8.68,
+        "p95_ms": 18.0,
+        "p99_ms": 24.0,
+        "max_ms": 55.0,
+        "errors": 0
+      },
+      "POST pet": {
+        "samples": 104540,
+        "mean_ms": 8.72,
+        "p95_ms": 19.0,
+        "p99_ms": 24.0,
+        "max_ms": 59.0,
+        "errors": 0
+      }
+    },
+    "100": {
+      "GET findByStatus": {
+        "samples": 99920,
+        "mean_ms": 18.42,
+        "p95_ms": 40.0,
+        "p99_ms": 53.0,
+        "max_ms": 116.0,
+        "errors": 0
+      },
+      "GET pet 1": {
+        "samples": 99887,
+        "mean_ms": 18.24,
+        "p95_ms": 39.0,
+        "p99_ms": 52.0,
+        "max_ms": 104.0,
+        "errors": 0
+      },
+      "POST pet": {
+        "samples": 99856,
+        "mean_ms": 18.38,
+        "p95_ms": 40.0,
+        "p99_ms": 52.0,
+        "max_ms": 119.0,
+        "errors": 0
+      }
+    },
+    "d50": {
+      "GET findByStatus": {
+        "samples": 18061,
+        "mean_ms": 51.01,
+        "p95_ms": 52.0,
+        "p99_ms": 52.0,
+        "max_ms": 78.0,
+        "errors": 0
+      },
+      "GET pet 1": {
+        "samples": 18043,
+        "mean_ms": 50.82,
+        "p95_ms": 52.0,
+        "p99_ms": 52.0,
+        "max_ms": 59.0,
+        "errors": 0
+      },
+      "POST pet": {
+        "samples": 18028,
+        "mean_ms": 50.85,
+        "p95_ms": 52.0,
+        "p99_ms": 52.0,
+        "max_ms": 59.0,
+        "errors": 0
+      }
+    }
+  }
+}
