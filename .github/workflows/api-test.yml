@@ -20,7 +20,24 @@ jobs:
       - name: Run API tests
         run: |
           mkdir -p artifacts
-          pytest 接口测试/test_petstore.py --outdir=证据/W3D2 --junitxml=artifacts/junit.xml -v
+          pytest 接口测试/test_petstore.py --outdir=证据/W3D2 --junitxml=artifacts/junit.xml -v || true
+      - name: Gate - only registered defects may fail
+        run: |
+          python - <<'PY'
+          import xml.etree.ElementTree as ET
+          KNOWN = {'test_010_invalid_enum', 'test_012_error_body_leaks_exception'}
+          root = ET.parse('artifacts/junit.xml').getroot()
+          failed = {tc.get('name') for tc in root.iter('testcase')
+                    if tc.find('failure') is not None or tc.find('error') is not None}
+          print('failed:', sorted(failed))
+          unexpected = failed - KNOWN
+          missing = KNOWN - failed
+          if unexpected:
+              raise SystemExit('新增失败，不属于已登记缺陷，CI 必须红: %s' % sorted(unexpected))
+          if missing:
+              raise SystemExit('已登记缺陷未复现，可能已被修复，请更新缺陷报告与 KNOWN: %s' % sorted(missing))
+          print('仅剩已登记缺陷 DEF-API-01/02 失败，门禁通过')
+          PY
       - name: Upload junit report
         if: always()
         uses: actions/upload-artifact@v4
