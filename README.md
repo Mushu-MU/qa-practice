@@ -117,6 +117,8 @@
   - 靶子先选对：不压 `petstore.swagger.io` 公共演示服（全世界在用，压出来的是别人的故障 + 本机噪声），自己起一个完全可控的 mock 服务
   - `性能测试/mock_petstore.py`：Python 标准库 `ThreadingHTTPServer`；`GET /pet/findByStatus?status=available` 返回 100 条、`GET /pet/{id}` 单条（不存在 404）、`POST /pet` 回显请求体；`--delay-ms N` 让每个响应人为睡 N 毫秒
   - 启动：`python 性能测试/mock_petstore.py --port 8080`；要演示「应用慢」加 `--delay-ms 200`
+  - JMeter 5.6.3 + Temurin 17（`java -version` / `jmeter -v` 均已跑通）；计划 `性能测试/petstore-plan.jmx` 手写不用录制：Thread Group 线程/爬坡/时长走 `-Jthreads -Jramp -Jduration`，HTTP Request Defaults 指向 `127.0.0.1:${port}`，三个 sampler（findByStatus / 单条 / POST）共用一条 Response Assertion（200），监听器只留 Aggregate Report
+  - 命令行：`jmeter -n -t 性能测试/petstore-plan.jmx -Jthreads=10 -Jramp=10 -Jduration=60 -l 结果/w4d1-10.jtl -e -o 结果/report-10`（GUI 里不开 View Results Tree，它本身是瓶颈）
   - 基线实测（`curl -w '%{time_total}'`，本机 loopback，2026-12-04 19:05）：findByStatus 0.002286s、单条 0.001512s、404 0.001445s、POST 0.001611s；`--delay-ms 200` 三次 0.202620 / 0.201580 / 0.201756s——延迟参数确实生效，后面的「应用慢 vs 网络慢」就靠它
 
 ## 说明

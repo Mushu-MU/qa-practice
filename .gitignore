@@ -13,3 +13,10 @@ _*.json
 Thumbs.db
 # 本地探测临时文件
 _*.png
+
+# 性能测试：原始 jtl 单轮 38MB，只留 gz（解压后字节一致；证据仍可核）
+结果/*.jtl
+# JMeter HTML 报告是派生文件，用 -e -o 可重建；只留 statistics.json 作本轮汇总证据
+结果/report-*/*
+!结果/report-*/statistics.json
+jmeter.log
