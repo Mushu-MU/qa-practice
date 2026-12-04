@@ -40,6 +40,7 @@
 | `执行汇总-W3.md` | W3 收尾：三周通过率对照表（W1/W2/W3）、39 条断言与 2 条缺陷的出处、CI 门禁口径 |
 | `复盘-W3.md` | W3 复盘：手改证据这个坑、两条原本会写错的结论、6 条可执行规则 + 3 句简历素材与 5 个追问 |
 | `screenshots/` | 真机执行截图，命名 `TC编号.png` / `SW编号.png`；一条用例可能不止一张（加 a/b/c 后缀），角标类另存 2 倍裁切图（-badge.png） |
+| `性能测试/mock_petstore.py` | 本地 mock petstore（性能测试靶子）：findByStatus 100 条 / 单条与 404 / POST 回显，`--delay-ms` 可注入人为延迟 |
 | `校验用例表.py` | 用例表自检：编号唯一、执行结果非空、截图引用与编号一一对应；截图按「文件数 / 去重后画面数」两个数报 |
 
 ## 提交规范
@@ -109,6 +110,14 @@
   - 一致性：001–010 的 verdict 与手写脚本逐条相同（对照 git c91af25），断言数 36 = 36
   - SW-API-011：POST /pet 返回 200，契约只声明 405 → 判通过，冲突记 OBS-API-6
   - SW-API-012：GET /pet/abc 返回 404 且 body 含 java.lang.NumberFormatException 与原始入参 → 合法判失败，升级为 DEF-API-02（P2）
+
+## 进度（W4）
+
+- **W4·D1（2026.12.04）性能测试：本地 mock petstore + JMeter**
+  - 靶子先选对：不压 `petstore.swagger.io` 公共演示服（全世界在用，压出来的是别人的故障 + 本机噪声），自己起一个完全可控的 mock 服务
+  - `性能测试/mock_petstore.py`：Python 标准库 `ThreadingHTTPServer`；`GET /pet/findByStatus?status=available` 返回 100 条、`GET /pet/{id}` 单条（不存在 404）、`POST /pet` 回显请求体；`--delay-ms N` 让每个响应人为睡 N 毫秒
+  - 启动：`python 性能测试/mock_petstore.py --port 8080`；要演示「应用慢」加 `--delay-ms 200`
+  - 基线实测（`curl -w '%{time_total}'`，本机 loopback，2026-12-04 19:05）：findByStatus 0.002286s、单条 0.001512s、404 0.001445s、POST 0.001611s；`--delay-ms 200` 三次 0.202620 / 0.201580 / 0.201756s——延迟参数确实生效，后面的「应用慢 vs 网络慢」就靠它
 
 ## 说明
 
