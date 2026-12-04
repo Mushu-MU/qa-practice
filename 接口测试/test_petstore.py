@@ -5,6 +5,7 @@
 两份 expectations 均在执行前落盘并单独 commit。每个 test 只判一条现象，assert 直接写，不用自造 check 框架。
 运行：pytest 接口测试/test_petstore.py --junitxml=证据/pytest-w3d2.xml -v
 """
+import hashlib
 import json
 import os
 from datetime import datetime, timedelta, timezone
@@ -18,6 +19,7 @@ EVID = os.path.join(ROOT, "证据")
 TZ = timezone(timedelta(hours=8))
 IDS = {"base": 990001, "create": 990002, "idem": 990003, "longname": 990005, "contract": 990006, "missing": 999999999}
 CLEAN_IDS = ("base", "create", "idem", "longname", "contract")
+EXPS = [os.path.join(ROOT, "_w3d1_expectations.json"), os.path.join(ROOT, "_w3d2_expectations.json")]
 
 
 def now():
@@ -76,6 +78,35 @@ def save(case_id, steps, checks):
     return verdict
 
 
+def sha256_of(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        h.update(f.read())
+    return h.hexdigest()
+
+
+def write_aggregate(pre, created, post):
+    cases = []
+    for n in range(1, 13):
+        path = os.path.join(EVID, "PETSTORE-%03d.json" % n)
+        if not os.path.exists(path):
+            continue
+        with open(path, encoding="utf-8") as f:
+            d = json.load(f)
+        cases.append({"id": d["case_id"], "verdict": d["verdict"], "assertions": d["assertions_total"], "failed": d["failed"], "status_codes": [s["status_code"] for s in d["steps"]]})
+    agg = {
+        "collected_at": now(),
+        "runner": "pytest 接口测试/test_petstore.py（junit 报告：证据/pytest-w3d2.xml）",
+        "base_url": BASE,
+        "expectations": [{"file": os.path.basename(p), "sha256": sha256_of(p)} for p in EXPS],
+        "contract": {"file": "证据/openapi-petstore-v2.json", "sha256": sha256_of(os.path.join(EVID, "openapi-petstore-v2.json"))},
+        "setup": {"pre_cleanup": pre, "create_base": created, "post_cleanup": post},
+        "cases": cases,
+    }
+    with open(os.path.join(EVID, "PETSTORE-evidence.json"), "w", encoding="utf-8") as f:
+        json.dump(agg, f, ensure_ascii=False, indent=2)
+
+
 @pytest.fixture(scope="module", autouse=True)
 def env():
     """前置清理 + 建基线（990001）；后置清理；前后置都落盘。"""
@@ -97,6 +128,7 @@ def env():
             post.append({"id": IDS[key], "error": repr(exc)})
     with open(os.path.join(EVID, "pytest-w3d2-fixtures.json"), "w", encoding="utf-8") as f:
         json.dump({"pre_cleanup": pre, "create_base": created, "post_cleanup": post}, f, ensure_ascii=False, indent=2)
+    write_aggregate(pre, created, post)
 
 
 def test_001_get_existing_pet():
@@ -212,11 +244,12 @@ def test_007_very_long_name():
 
 def test_009_double_delete():
     steps = []
-    call(steps, "POST", "/pet", json=pet(IDS["idem"], "qa-w3d1-idem", "available", []))
+    r0 = call(steps, "POST", "/pet", json=pet(IDS["idem"], "qa-w3d1-idem", "available", []))
     r1 = call(steps, "DELETE", "/pet/%d" % IDS["idem"])
     r2 = call(steps, "DELETE", "/pet/%d" % IDS["idem"])
     r3 = call(steps, "GET", "/pet/%d" % IDS["idem"])
     checks = [
+        chk("前置创建返回 2xx", "2xx", r0.status_code, 200 <= r0.status_code < 300),
         chk("第一次 DELETE 返回 200", "200", r1.status_code, r1.status_code == 200),
         chk("第二次 DELETE 返回 404", "404", r2.status_code, r2.status_code == 404),
         chk("两次之后 GET 返回 404", "404", r3.status_code, r3.status_code == 404),

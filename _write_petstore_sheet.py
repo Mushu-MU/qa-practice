@@ -8,7 +8,7 @@ from openpyxl.utils import get_column_letter
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 XLSX = os.path.join(BASE, "测试用例-电商V1.xlsx")
-EXP = os.path.join(BASE, "_w3d1_expectations.json")
+EXPS = [os.path.join(BASE, "_w3d1_expectations.json"), os.path.join(BASE, "_w3d2_expectations.json")]
 EVID = os.path.join(BASE, "证据")
 SHEET = "petstore"
 HEADERS = ["用例编号", "模块", "功能点", "用例标题", "前置条件", "操作步骤", "预期结果", "优先级", "执行结果"]
@@ -16,8 +16,10 @@ WIDTHS = [16, 14, 12, 34, 30, 52, 52, 10, 34]
 
 
 def main():
-    with open(EXP, encoding="utf-8") as f:
-        exp = json.load(f)
+    cases = []
+    for path in EXPS:
+        with open(path, encoding="utf-8") as f:
+            cases.extend(json.load(f)["cases"])
     wb = openpyxl.load_workbook(XLSX)
     if SHEET in wb.sheetnames:
         del wb[SHEET]
@@ -33,7 +35,7 @@ def main():
         ws.column_dimensions[get_column_letter(i)].width = WIDTHS[i - 1]
     ws.row_dimensions[1].height = 24
     ws.freeze_panes = "A2"
-    for idx, case in enumerate(exp["cases"], 2):
+    for idx, case in enumerate(cases, 2):
         cid = case["id"]
         ev_path = os.path.join(EVID, "PETSTORE-" + cid.split("-")[-1] + ".json")
         with open(ev_path, encoding="utf-8") as f:

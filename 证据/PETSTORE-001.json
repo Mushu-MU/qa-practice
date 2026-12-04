@@ -1,6 +1,6 @@
 {
   "case_id": "SW-API-001",
-  "collected_at": "2026-12-04 18:21:23 +0800",
+  "collected_at": "2026-12-04 18:28:39 +0800",
   "base_url": "https://petstore.swagger.io/v2",
   "steps": [
     {
@@ -10,24 +10,15 @@
       "request_body": null,
       "status_code": 200,
       "content_type": "application/json",
-      "elapsed_ms": 1282,
-      "response_text": "{\"id\":990001,\"category\":{\"id\":1,\"name\":\"qa\"},\"name\":\"qa-w3d1-base\",\"photoUrls\":[\"https://example.com/base.png\"],\"tags\":[{\"id\":1,\"name\":\"w3d1\"}],\"status\":\"available\"}",
+      "elapsed_ms": 1332,
+      "response_text": "{\"id\":990001,\"name\":\"qa-w3d1-base\",\"photoUrls\":[\"https://example.com/base.png\"],\"tags\":[],\"status\":\"available\"}",
       "response_json": {
         "id": 990001,
-        "category": {
-          "id": 1,
-          "name": "qa"
-        },
         "name": "qa-w3d1-base",
         "photoUrls": [
           "https://example.com/base.png"
         ],
-        "tags": [
-          {
-            "id": 1,
-            "name": "w3d1"
-          }
-        ],
+        "tags": [],
         "status": "available"
       }
     }
@@ -47,28 +38,32 @@
     },
     {
       "name": "id 为整数且等于 990001",
-      "expected": "int 990001",
-      "actual": "990001",
+      "expected": "990001",
+      "actual": 990001,
       "ok": true
     },
     {
-      "name": "name 为字符串且等于 qa-w3d1-base",
+      "name": "name 等于 qa-w3d1-base",
       "expected": "qa-w3d1-base",
-      "actual": "'qa-w3d1-base'",
+      "actual": "qa-w3d1-base",
       "ok": true
     },
     {
       "name": "photoUrls 为字符串数组",
-      "expected": "array of string",
-      "actual": "['https://example.com/base.png']",
+      "expected": "list of str",
+      "actual": [
+        "https://example.com/base.png"
+      ],
       "ok": true
     },
     {
       "name": "status 属于枚举",
       "expected": "available/pending/sold",
-      "actual": "'available'",
+      "actual": "available",
       "ok": true
     }
   ],
-  "verdict": "通过：状态码 200; Content-Type 为 application/json; id 为整数且等于 990001; name 为字符串且等于 qa-w3d1-base; photoUrls 为字符串数组; status 属于枚举"
+  "assertions_total": 6,
+  "failed": 0,
+  "verdict": "通过：状态码 200; Content-Type 为 application/json; id 为整数且等于 990001; name 等于 qa-w3d1-base; photoUrls 为字符串数组; status 属于枚举"
 }

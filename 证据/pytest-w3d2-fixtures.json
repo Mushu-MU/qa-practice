@@ -1,0 +1,74 @@
+{
+  "pre_cleanup": [
+    {
+      "id": 990001,
+      "status_code": 404
+    },
+    {
+      "id": 990002,
+      "status_code": 404
+    },
+    {
+      "id": 990003,
+      "status_code": 404
+    },
+    {
+      "id": 990005,
+      "status_code": 404
+    },
+    {
+      "id": 990006,
+      "status_code": 404
+    }
+  ],
+  "create_base": [
+    {
+      "method": "POST",
+      "url": "https://petstore.swagger.io/v2/pet",
+      "params": null,
+      "request_body": {
+        "id": 990001,
+        "name": "qa-w3d1-base",
+        "photoUrls": [
+          "https://example.com/base.png"
+        ],
+        "status": "available"
+      },
+      "status_code": 200,
+      "content_type": "application/json",
+      "elapsed_ms": 1274,
+      "response_text": "{\"id\":990001,\"name\":\"qa-w3d1-base\",\"photoUrls\":[\"https://example.com/base.png\"],\"tags\":[],\"status\":\"available\"}",
+      "response_json": {
+        "id": 990001,
+        "name": "qa-w3d1-base",
+        "photoUrls": [
+          "https://example.com/base.png"
+        ],
+        "tags": [],
+        "status": "available"
+      }
+    }
+  ],
+  "post_cleanup": [
+    {
+      "id": 990001,
+      "status_code": 200
+    },
+    {
+      "id": 990002,
+      "status_code": 404
+    },
+    {
+      "id": 990003,
+      "status_code": 404
+    },
+    {
+      "id": 990005,
+      "status_code": 200
+    },
+    {
+      "id": 990006,
+      "status_code": 200
+    }
+  ]
+}

@@ -1,16 +1,73 @@
 {
-  "collected_at": "2026-12-04 18:21:14 +0800",
+  "collected_at": "2026-12-04 18:29:09 +0800",
+  "runner": "pytest 接口测试/test_petstore.py（junit 报告：证据/pytest-w3d2.xml）",
   "base_url": "https://petstore.swagger.io/v2",
-  "expectations_file": "_w3d1_expectations.json",
-  "expectations_sha256": "bf02f53fab6d6f65b260d0ec1659a8b69b49361a25aa4f4b375bce591adc85bc",
-  "contract_file": "证据/openapi-petstore-v2.json",
-  "contract_sha256": "bb116730d391e330119c691f9b124d07b9afdea61b5a252345b577e9a4c2f98b",
-  "env": {
-    "python": "3.11.5",
-    "requests": "2.31.0"
+  "expectations": [
+    {
+      "file": "_w3d1_expectations.json",
+      "sha256": "bf02f53fab6d6f65b260d0ec1659a8b69b49361a25aa4f4b375bce591adc85bc"
+    },
+    {
+      "file": "_w3d2_expectations.json",
+      "sha256": "ce98f36a315671f01b06f4e3849eb3db14e8d457fc830df07c0ab3fcfec2f42a"
+    }
+  ],
+  "contract": {
+    "file": "证据/openapi-petstore-v2.json",
+    "sha256": "bb116730d391e330119c691f9b124d07b9afdea61b5a252345b577e9a4c2f98b"
   },
   "setup": {
-    "cleanup": [
+    "pre_cleanup": [
+      {
+        "id": 990001,
+        "status_code": 404
+      },
+      {
+        "id": 990002,
+        "status_code": 404
+      },
+      {
+        "id": 990003,
+        "status_code": 404
+      },
+      {
+        "id": 990005,
+        "status_code": 404
+      },
+      {
+        "id": 990006,
+        "status_code": 404
+      }
+    ],
+    "create_base": [
+      {
+        "method": "POST",
+        "url": "https://petstore.swagger.io/v2/pet",
+        "params": null,
+        "request_body": {
+          "id": 990001,
+          "name": "qa-w3d1-base",
+          "photoUrls": [
+            "https://example.com/base.png"
+          ],
+          "status": "available"
+        },
+        "status_code": 200,
+        "content_type": "application/json",
+        "elapsed_ms": 1274,
+        "response_text": "{\"id\":990001,\"name\":\"qa-w3d1-base\",\"photoUrls\":[\"https://example.com/base.png\"],\"tags\":[],\"status\":\"available\"}",
+        "response_json": {
+          "id": 990001,
+          "name": "qa-w3d1-base",
+          "photoUrls": [
+            "https://example.com/base.png"
+          ],
+          "tags": [],
+          "status": "available"
+        }
+      }
+    ],
+    "post_cleanup": [
       {
         "id": 990001,
         "status_code": 200
@@ -26,58 +83,17 @@
       {
         "id": 990005,
         "status_code": 200
-      }
-    ],
-    "create_base": {
-      "method": "POST",
-      "url": "https://petstore.swagger.io/v2/pet",
-      "params": null,
-      "request_body": {
-        "id": 990001,
-        "name": "qa-w3d1-base",
-        "photoUrls": [
-          "https://example.com/base.png"
-        ],
-        "status": "available",
-        "category": {
-          "id": 1,
-          "name": "qa"
-        },
-        "tags": [
-          {
-            "id": 1,
-            "name": "w3d1"
-          }
-        ]
       },
-      "status_code": 200,
-      "content_type": "application/json",
-      "elapsed_ms": 2218,
-      "response_text": "{\"id\":990001,\"category\":{\"id\":1,\"name\":\"qa\"},\"name\":\"qa-w3d1-base\",\"photoUrls\":[\"https://example.com/base.png\"],\"tags\":[{\"id\":1,\"name\":\"w3d1\"}],\"status\":\"available\"}",
-      "response_json": {
-        "id": 990001,
-        "category": {
-          "id": 1,
-          "name": "qa"
-        },
-        "name": "qa-w3d1-base",
-        "photoUrls": [
-          "https://example.com/base.png"
-        ],
-        "tags": [
-          {
-            "id": 1,
-            "name": "w3d1"
-          }
-        ],
-        "status": "available"
+      {
+        "id": 990006,
+        "status_code": 200
       }
-    }
+    ]
   },
   "cases": [
     {
       "id": "SW-API-001",
-      "verdict": "通过：状态码 200; Content-Type 为 application/json; id 为整数且等于 990001; name 为字符串且等于 qa-w3d1-base; photoUrls 为字符串数组; status 属于枚举",
+      "verdict": "通过：状态码 200; Content-Type 为 application/json; id 为整数且等于 990001; name 等于 qa-w3d1-base; photoUrls 为字符串数组; status 属于枚举",
       "assertions": 6,
       "failed": 0,
       "status_codes": [
@@ -125,7 +141,7 @@
     },
     {
       "id": "SW-API-006",
-      "verdict": "通过：状态码为 4xx（400 或 404）; 不是 5xx; 不是 200 与 Pet 对象",
+      "verdict": "通过：状态码为 4xx（负数 id）; 不是 5xx（负数 id）; 不是 200 与 Pet 对象（负数 id）",
       "assertions": 3,
       "failed": 0,
       "status_codes": [
@@ -144,7 +160,7 @@
     },
     {
       "id": "SW-API-008",
-      "verdict": "通过：状态码为 4xx（400 或 404）; 不是 5xx; 不是 200",
+      "verdict": "通过：状态码为 4xx（非数字 id）; 不是 5xx（非数字 id）; 不是 200 与 Pet 对象（非数字 id）",
       "assertions": 3,
       "failed": 0,
       "status_codes": [
@@ -170,6 +186,24 @@
       "failed": 1,
       "status_codes": [
         200
+      ]
+    },
+    {
+      "id": "SW-API-011",
+      "verdict": "通过：返回 2xx（契约只声明 405，冲突记 OBS-API-6）",
+      "assertions": 1,
+      "failed": 0,
+      "status_codes": [
+        200
+      ]
+    },
+    {
+      "id": "SW-API-012",
+      "verdict": "失败：响应体不含 Exception / NumberFormatException / java.（预期 不含，实际 ['Exception', 'NumberFormatException', 'java.']）",
+      "assertions": 2,
+      "failed": 1,
+      "status_codes": [
+        404
       ]
     }
   ]

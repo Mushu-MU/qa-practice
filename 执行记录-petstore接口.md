@@ -5,7 +5,7 @@
 
 ## 0. 范围与结论
 
-10 条接口用例，全部真跑：**通过 9 条，失败 1 条（SW-API-010），阻塞 0 条**。
+12 条接口用例（W3·D1 10 条 + W3·D2 补 2 条），全部真跑：**通过 10 条，失败 2 条（SW-API-010 枚举校验、SW-API-012 异常回显），阻塞 0 条**。
 
 - 主证据：证据/PETSTORE-001.json 到 PETSTORE-010.json（每次请求的方法、URL、请求体、状态码、Content-Type、耗时、响应原文全文），聚合索引 证据/PETSTORE-evidence.json。
 - 契约原件：证据/openapi-petstore-v2.json，SHA256 前 16 位 bb116730d391e330。
@@ -82,8 +82,8 @@
 
 ## 5. 数字口径与核实方式
 
-- 用例数 10、通过 9、失败 1：来自 校验用例表.py 输出「[petstore] 用例 10｜通过 9｜失败 1｜阻塞 0」与 证据/PETSTORE-evidence.json 的 cases 数组（10 项）。
-- 断言总数：001 6 条、002 2 条、003 6 条、004 5 条、005 2 条、006 3 条、007 4 条、008 3 条、009 4 条、010 1 条，合计 36 条；失败 1 条（010）。上一版写「37 条、失败 2 条」是错的：010 的「状态码 400」与「非 200」在 200 时同真同假，同一条断言数了两遍，等于把 1 个缺陷放大成 2 条。断言数 ≠ 缺陷数。
+- 用例数 12、通过 10、失败 2：来自 校验用例表.py 输出「[petstore] 用例 12｜通过 10｜失败 2｜阻塞 0」与 证据/PETSTORE-evidence.json 的 cases 数组（12 项）。
+- 断言总数：001 6 条、002 2 条、003 6 条、004 5 条、005 2 条、006 3 条、007 4 条、008 3 条、009 4 条、010 1 条、011 1 条、012 2 条，合计 39 条；失败 2 条（010、012）。001–010 的部分 36 条与手写脚本逐例相同。上一版写「37 条、失败 2 条」是错的：010 的「状态码 400」与「非 200」在 200 时同真同假，同一条断言数了两遍，等于把 1 个缺陷放大成 2 条。断言数 ≠ 缺陷数。
 - 重跑命令：PYTHONIOENCODING=utf-8 python 接口测试/petstore_api.py ，产物覆盖 证据/PETSTORE-*.json。勘误后于 2026-12-04 18:21:14 重跑（证据 collected_at），断言 36 条、失败 1 条；初跑产物已被同一脚本、同一预期覆盖，覆盖面不变。
 
 ## 6. 局限与不确定性
@@ -93,3 +93,31 @@
 3. 耗时字段（elapsed_ms）含公网往返，只作参考，不作性能结论。
 4. 007 只验证了 1000 字不被截断，没有找到上限。契约没声明 maxLength，所以「上限在哪」这个问题本轮无法回答，需要逐步加长试探，留到 W3·D2。
 5. 006 与 008 都返回 404，而契约对非法 ID 声明的是 400 Invalid ID supplied；服务端把「路径参数非法」与「资源不存在」归成了同一个状态码。预期当时写宽成「4xx（400 或 404）」，因此不判失败，记 OBS-API-5。严格按契约应判「不合同」——这是本轮的方法学缺口，不是被测缺陷。
+
+## 7. W3·D2：pytest 重构与 2 条新用例（2026-12-04 18:2x）
+### 7.1 重构做法
+- 测试代码 接口测试/test_petstore.py：预期数据来自 _w3d1_expectations.json / _w3d2_expectations.json（均执行前落盘、单独 commit）。
+- 006/008 用 @pytest.mark.parametrize 驱动（负数 id / 非数字 id）；module 级 autouse fixture 负责前置清理 + 建基线 990001 + 后置清理，前后置返回码落盘 证据/pytest-w3d2-fixtures.json。
+- 断言直接写 assert，不再自造 check 框架；SW-API-010 只保留一条 assert（状态码 400），避免重复计数。
+- 命令：pytest 接口测试/test_petstore.py --junitxml=证据/pytest-w3d2.xml -v
+- junit 摘要（证据/pytest-w3d2.xml 的 testsuite 属性）：tests=12、errors=0、failures=2、skipped=0、time=40.623、timestamp=2026-12-04T18:28:29。
+- 控制台摘要：2 failed, 10 passed in 40.64s。
+- 口径说明：任务里写的「13 passed / 2 failed」与实际不符——12 条用例对应 12 个 test，实际是 10 passed / 2 failed。没有为了凑数字把用例拆成多条 test。
+
+### 7.2 与手写脚本的一致性
+| 编号 | 手写脚本（git c91af25） | pytest（本轮） | 一致 |
+| --- | --- | --- | --- |
+| SW-API-001..009 | 通过 | 通过 | 是（9 条） |
+| SW-API-010 | 失败 | 失败 | 是 |
+
+断言数：001–010 手写脚本 36 条、pytest 36 条，逐例为 6/2/6/5/2/3/4/3/4/1。差异只在执行器，不在用例语义。
+核对命令：git show c91af25:证据/PETSTORE-010.json 与 证据/PETSTORE-010.json 比 verdict。
+
+### 7.3 SW-API-011：POST /pet 的成功码与契约冲突
+预期（执行前落盘）：返回 2xx（按 HTTP 创建语义），同时记录契约冲突。实测 2026-12-04 18:27 POST /pet（id=990006）→ 200。判定通过；契约只声明 405 Invalid input，冲突记 OBS-API-6（文档缺口，不作服务端缺陷）。
+
+### 7.4 SW-API-012：错误响应回显实现细节，升级为 DEF-API-02
+预期（执行前落盘）：状态码 4xx，且响应体不含 Exception / NumberFormatException / java.。实测 404，body 为 {"code":404,"type":"unknown","message":"java.lang.NumberFormatException: For input string: \"abc\""} → 三个禁词全部命中，合法判失败，升级为 DEF-API-02（P2，信息泄露）。详见 缺陷报告-W3.md。
+
+### 7.5 证据覆盖变化
+pytest 重跑覆盖了 001–010 的同名证据 JSON（同一预期、同一用例、同一接口），手工脚本那一轮的原件保存在提交 c91af25 里，核对：git show c91af25:证据/PETSTORE-001.json。聚合 证据/PETSTORE-evidence.json 现在由 pytest 的 module fixture 结束阶段生成，runner 字段写明执行器，不再手写。

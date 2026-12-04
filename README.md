@@ -23,8 +23,10 @@
 | `w2复盘.md` | W2 复盘：证据去重、预期先落盘、对照组法边界 + 3 句简历素材与 5 个追问 |
 | `笔记/接口测试基础.md` | W3·D1 笔记：HTTP 方法语义、状态码分段、鉴权方式、幂等性、接口用例要素与契约缺口 |
 | `接口测试/petstore_api.py` | W3·D1 接口测试脚本（requests），10 条 SW-API，请求与响应原文落盘到 `证据/` |
+| `接口测试/test_petstore.py` | W3·D2 pytest 版（fixture + parametrize + 直接 assert），12 条 SW-API；junit 报告 `证据/pytest-w3d2.xml` |
+| `缺陷报告-W3.md` | W3 缺陷报告：DEF-API-01（枚举校验缺失）、DEF-API-02（异常回显），各四段 + 严重程度理由 |
 | `证据/` | 响应原文与聚合证据：`openapi-petstore-v2.json`（契约）、`PETSTORE-001..010.json`、`PETSTORE-evidence.json` |
-| `执行记录-petstore接口.md` | W3·D1 执行报告：10 条 SW-API（通过 9 / 失败 1）+ 三层判据 + §0.1 勘误 + OBS-API-1..5 + 局限 |
+| `执行记录-petstore接口.md` | W3 执行报告：12 条 SW-API（通过 10 / 失败 2）+ 三层判据 + §0.1 勘误 + §7 pytest 重构与一致性对照 + OBS-API-1..6 + 局限 |
 | `screenshots/` | 真机执行截图，命名 `TC编号.png` / `SW编号.png`；一条用例可能不止一张（加 a/b/c 后缀），角标类另存 2 倍裁切图（-badge.png） |
 | `校验用例表.py` | 用例表自检：编号唯一、执行结果非空、截图引用与编号一一对应；截图按「文件数 / 去重后画面数」两个数报 |
 
@@ -89,7 +91,13 @@
   - 观测 OBS-API-1：`/pet/abc` 的 404 响应体含 `java.lang.NumberFormatException` 与原始输入（信息泄露），因预期只判状态码，不改判定
   - 契约勘误（用户复核指出，见报告 §0.1）：初版误写「/pet 系列 responses 为空、状态码无依据」；实测契约声明 findByStatus 400 Invalid status value、`/pet/{petId}` 400/404、PUT 400/404/405、DELETE 400/404，只有 POST /pet 缺成功码。笔记 §6 与 expectations 的 meta 已改正，断言 37→36、失败 2→1（010 两条断言在 200 时同真同假，属重复计数），created_at 改为提交时刻 18:11:02
   - 主证据是响应原文 JSON，本模块 0 张截图
+- **W3·D2（2026.12.04）pytest 重构 + 2 条新用例**
+  - 接口测试/test_petstore.py：@pytest.mark.parametrize 驱动 006/008，module 级 autouse fixture 做前置/后置清理并落盘 证据/pytest-w3d2-fixtures.json；断言直接 assert
+  - junit：tests=12、failures=2、time=40.623（证据/pytest-w3d2.xml）；控制台 2 failed, 10 passed —— 任务里写的 13 passed 不成立，12 条用例就是 12 个 test
+  - 一致性：001–010 的 verdict 与手写脚本逐条相同（对照 git c91af25），断言数 36 = 36
+  - SW-API-011：POST /pet 返回 200，契约只声明 405 → 判通过，冲突记 OBS-API-6
+  - SW-API-012：GET /pet/abc 返回 404 且 body 含 java.lang.NumberFormatException 与原始入参 → 合法判失败，升级为 DEF-API-02（P2）
 
 ## 说明
 
-用例表 sheet「测试用例」第 1 行为表头，第 2 行起为数据（共 76 条，第 2–77 行），列含义与填写规范见 sheet「填写说明」；sheet「saucedemo」结构相同（9 列），共 36 条（SW-LOGIN-001~012 登录、SW-CART-001~012 商品与购物车、SW-CHECKOUT-001~012 结算）；sheet「saucedemo-DEF」为缺陷复现表，9 列（编号/缺陷标题/实验账号/操作步骤/预期/实际/对照组结果/归类/截图），共 9 条；sheet「petstore」为接口用例表（9 列，10 条 SW-API-001~010），执行结果列末尾指向 `证据/PETSTORE-0xx.json`。用例数、截图数一律以 校验用例表.py 的输出为准，不凭记忆写数字。
+用例表 sheet「测试用例」第 1 行为表头，第 2 行起为数据（共 76 条，第 2–77 行），列含义与填写规范见 sheet「填写说明」；sheet「saucedemo」结构相同（9 列），共 36 条（SW-LOGIN-001~012 登录、SW-CART-001~012 商品与购物车、SW-CHECKOUT-001~012 结算）；sheet「saucedemo-DEF」为缺陷复现表，9 列（编号/缺陷标题/实验账号/操作步骤/预期/实际/对照组结果/归类/截图），共 9 条；sheet「petstore」为接口用例表（9 列，12 条 SW-API-001~012），执行结果列末尾指向 `证据/PETSTORE-0xx.json`。用例数、截图数一律以 校验用例表.py 的输出为准，不凭记忆写数字。

@@ -1,0 +1,44 @@
+{
+  "case_id": "SW-API-011",
+  "collected_at": "2026-12-04 18:29:01 +0800",
+  "base_url": "https://petstore.swagger.io/v2",
+  "steps": [
+    {
+      "method": "POST",
+      "url": "https://petstore.swagger.io/v2/pet",
+      "params": null,
+      "request_body": {
+        "id": 990006,
+        "name": "qa-w3d2-contract",
+        "photoUrls": [
+          "https://example.com/c.png"
+        ],
+        "status": "available"
+      },
+      "status_code": 200,
+      "content_type": "application/json",
+      "elapsed_ms": 1304,
+      "response_text": "{\"id\":990006,\"name\":\"qa-w3d2-contract\",\"photoUrls\":[\"https://example.com/c.png\"],\"tags\":[],\"status\":\"available\"}",
+      "response_json": {
+        "id": 990006,
+        "name": "qa-w3d2-contract",
+        "photoUrls": [
+          "https://example.com/c.png"
+        ],
+        "tags": [],
+        "status": "available"
+      }
+    }
+  ],
+  "assertions": [
+    {
+      "name": "返回 2xx（契约只声明 405，冲突记 OBS-API-6）",
+      "expected": "2xx",
+      "actual": 200,
+      "ok": true
+    }
+  ],
+  "assertions_total": 1,
+  "failed": 0,
+  "verdict": "通过：返回 2xx（契约只声明 405，冲突记 OBS-API-6）"
+}

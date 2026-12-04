@@ -1,6 +1,6 @@
 {
   "case_id": "SW-API-010",
-  "collected_at": "2026-12-04 18:21:49 +0800",
+  "collected_at": "2026-12-04 18:29:00 +0800",
   "base_url": "https://petstore.swagger.io/v2",
   "steps": [
     {
@@ -12,7 +12,7 @@
       "request_body": null,
       "status_code": 200,
       "content_type": "application/json",
-      "elapsed_ms": 1266,
+      "elapsed_ms": 1241,
       "response_text": "[]",
       "response_json": []
     }
@@ -25,5 +25,7 @@
       "ok": false
     }
   ],
+  "assertions_total": 1,
+  "failed": 1,
   "verdict": "失败：状态码 400（契约：400 Invalid status value）（预期 400，实际 200）"
 }

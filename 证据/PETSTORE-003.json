@@ -1,6 +1,6 @@
 {
   "case_id": "SW-API-003",
-  "collected_at": "2026-12-04 18:21:29 +0800",
+  "collected_at": "2026-12-04 18:28:43 +0800",
   "base_url": "https://petstore.swagger.io/v2",
   "steps": [
     {
@@ -13,38 +13,19 @@
         "photoUrls": [
           "https://example.com/c.png"
         ],
-        "status": "pending",
-        "category": {
-          "id": 1,
-          "name": "qa"
-        },
-        "tags": [
-          {
-            "id": 1,
-            "name": "w3d1"
-          }
-        ]
+        "status": "pending"
       },
       "status_code": 200,
       "content_type": "application/json",
-      "elapsed_ms": 1399,
-      "response_text": "{\"id\":990002,\"category\":{\"id\":1,\"name\":\"qa\"},\"name\":\"qa-w3d1-created\",\"photoUrls\":[\"https://example.com/c.png\"],\"tags\":[{\"id\":1,\"name\":\"w3d1\"}],\"status\":\"pending\"}",
+      "elapsed_ms": 1449,
+      "response_text": "{\"id\":990002,\"name\":\"qa-w3d1-created\",\"photoUrls\":[\"https://example.com/c.png\"],\"tags\":[],\"status\":\"pending\"}",
       "response_json": {
         "id": 990002,
-        "category": {
-          "id": 1,
-          "name": "qa"
-        },
         "name": "qa-w3d1-created",
         "photoUrls": [
           "https://example.com/c.png"
         ],
-        "tags": [
-          {
-            "id": 1,
-            "name": "w3d1"
-          }
-        ],
+        "tags": [],
         "status": "pending"
       }
     },
@@ -55,24 +36,15 @@
       "request_body": null,
       "status_code": 200,
       "content_type": "application/json",
-      "elapsed_ms": 2874,
-      "response_text": "{\"id\":990002,\"category\":{\"id\":1,\"name\":\"qa\"},\"name\":\"qa-w3d1-created\",\"photoUrls\":[\"https://example.com/c.png\"],\"tags\":[{\"id\":1,\"name\":\"w3d1\"}],\"status\":\"pending\"}",
+      "elapsed_ms": 1254,
+      "response_text": "{\"id\":990002,\"name\":\"qa-w3d1-created\",\"photoUrls\":[\"https://example.com/c.png\"],\"tags\":[],\"status\":\"pending\"}",
       "response_json": {
         "id": 990002,
-        "category": {
-          "id": 1,
-          "name": "qa"
-        },
         "name": "qa-w3d1-created",
         "photoUrls": [
           "https://example.com/c.png"
         ],
-        "tags": [
-          {
-            "id": 1,
-            "name": "w3d1"
-          }
-        ],
+        "tags": [],
         "status": "pending"
       }
     }
@@ -92,14 +64,14 @@
     },
     {
       "name": "回查 id 一致",
-      "expected": "990002",
-      "actual": "990002",
+      "expected": 990002,
+      "actual": 990002,
       "ok": true
     },
     {
       "name": "回查 name 一致",
       "expected": "qa-w3d1-created",
-      "actual": "'qa-w3d1-created'",
+      "actual": "qa-w3d1-created",
       "ok": true
     },
     {
@@ -107,15 +79,19 @@
       "expected": [
         "https://example.com/c.png"
       ],
-      "actual": "['https://example.com/c.png']",
+      "actual": [
+        "https://example.com/c.png"
+      ],
       "ok": true
     },
     {
       "name": "回查 status 一致",
       "expected": "pending",
-      "actual": "'pending'",
+      "actual": "pending",
       "ok": true
     }
   ],
+  "assertions_total": 6,
+  "failed": 0,
   "verdict": "通过：POST 返回 2xx; 回查状态码 200; 回查 id 一致; 回查 name 一致; 回查 photoUrls 一致; 回查 status 一致"
 }

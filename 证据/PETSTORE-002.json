@@ -1,6 +1,6 @@
 {
   "case_id": "SW-API-002",
-  "collected_at": "2026-12-04 18:21:25 +0800",
+  "collected_at": "2026-12-04 18:28:40 +0800",
   "base_url": "https://petstore.swagger.io/v2",
   "steps": [
     {
@@ -10,7 +10,7 @@
       "request_body": null,
       "status_code": 404,
       "content_type": "application/json",
-      "elapsed_ms": 1264,
+      "elapsed_ms": 1338,
       "response_text": "{\"code\":1,\"type\":\"error\",\"message\":\"Pet not found\"}",
       "response_json": {
         "code": 1,
@@ -28,10 +28,16 @@
     },
     {
       "name": "响应体不是 Pet 对象",
-      "expected": "不含 name/photoUrls",
-      "actual": "['code', 'type', 'message']",
+      "expected": "无 photoUrls",
+      "actual": [
+        "code",
+        "message",
+        "type"
+      ],
       "ok": true
     }
   ],
+  "assertions_total": 2,
+  "failed": 0,
   "verdict": "通过：状态码 404; 响应体不是 Pet 对象"
 }
