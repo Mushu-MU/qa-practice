@@ -1,6 +1,6 @@
 {
   "case_id": "SW-API-010",
-  "collected_at": "2026-12-04 18:12:59 +0800",
+  "collected_at": "2026-12-04 18:21:49 +0800",
   "base_url": "https://petstore.swagger.io/v2",
   "steps": [
     {
@@ -12,24 +12,18 @@
       "request_body": null,
       "status_code": 200,
       "content_type": "application/json",
-      "elapsed_ms": 1346,
+      "elapsed_ms": 1266,
       "response_text": "[]",
       "response_json": []
     }
   ],
   "assertions": [
     {
-      "name": "状态码 400",
+      "name": "状态码 400（契约：400 Invalid status value）",
       "expected": "400",
-      "actual": 200,
-      "ok": false
-    },
-    {
-      "name": "未把非法枚举当作合法查询（不返回 200 数组）",
-      "expected": "非 200",
       "actual": 200,
       "ok": false
     }
   ],
-  "verdict": "失败：状态码 400（预期 400，实际 200）；未把非法枚举当作合法查询（不返回 200 数组）（预期 非 200，实际 200）"
+  "verdict": "失败：状态码 400（契约：400 Invalid status value）（预期 400，实际 200）"
 }

@@ -211,8 +211,9 @@ def case_009(c):
 def case_010(c):
     r = c.step("GET /pet/findByStatus?status=not-a-status", call("GET", "/pet/findByStatus", params={"status": "not-a-status"}))
     st = r["status_code"]
-    c.check("状态码 400", "400", st, st == 400)
-    c.check("未把非法枚举当作合法查询（不返回 200 数组）", "非 200", st, st != 200)
+    # 只留一条断言：契约对该 operation 声明 400 Invalid status value。
+    # 原写的第二条「非 200」与第一条在 200 时同真同假，属同一件事数两遍。
+    c.check("状态码 400（契约：400 Invalid status value）", "400", st, st == 400)
 
 
 CASES = [("SW-API-001", case_001), ("SW-API-002", case_002), ("SW-API-003", case_003),

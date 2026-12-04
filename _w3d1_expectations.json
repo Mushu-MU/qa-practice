@@ -7,9 +7,10 @@
       "swagger": "2.0",
       "title": "Swagger Petstore",
       "version": "1.0.7",
-      "note": "该版本 /pet 系列未声明 responses，状态码预期取自 HTTP 语义，见 笔记/接口测试基础.md §6"
+      "note": "契约对 /pet 系列声明了部分状态码：GET /pet/findByStatus 200/400(Invalid status value)、GET /pet/{petId} 200/400(Invalid ID supplied)/404(Pet not found)、PUT /pet 400/404/405、DELETE /pet/{petId} 400/404；POST /pet 只声明 405(Invalid input)，成功码无契约依据。详见 笔记/接口测试基础.md §6"
     },
-    "created_at": "2026-12-04 18:20 +08:00",
+    "created_at": "2026-12-04 18:11:02 +08:00",
+    "created_at_source": "取承载本次预期的 git 提交 0810cf5 的时间戳；原写 18:20 系录入错误，2026-12-04 18:2x 勘误（cases 未改，git diff 可证）",
     "status": "预期先落盘，执行前写定，跑完后不改预期；与执行结果分两次 commit",
     "ids": {
       "base": 990001,
