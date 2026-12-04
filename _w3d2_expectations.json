@@ -1,0 +1,42 @@
+{
+  "meta": {
+    "day": "W3·D2",
+    "target": "https://petstore.swagger.io/v2",
+    "contract": "证据/openapi-petstore-v2.json（Swagger Petstore 1.0.7）",
+    "created_at": "2026-12-04 18:32 +08:00",
+    "status": "预期先落盘、执行前写定；与执行结果分两次 commit",
+    "note": "本次只新增 SW-API-011/012；001–010 的预期沿用 _w3d1_expectations.json，不改写。执行器换成 pytest（接口测试/test_petstore.py），用例语义不变。",
+    "ids": {
+      "base": 990001,
+      "create": 990002,
+      "idem": 990003,
+      "longname": 990005,
+      "contract": 990006,
+      "missing": 999999999
+    }
+  },
+  "cases": [
+    {
+      "id": "SW-API-011",
+      "module": "接口/pet",
+      "feature": "创建",
+      "title": "POST /pet 返回 2xx（契约未声明成功码，判定通过并记录契约冲突）",
+      "precondition": "无（自行清理 id=990006 后创建）",
+      "steps": "1. DELETE /pet/990006 清理残留\n2. POST /pet，请求体 {id:990006, name:qa-w3d2-contract, photoUrls:[https://example.com/c.png], status:available}\n3. 记录状态码；与契约对照（契约对 POST /pet 只声明 405 Invalid input）",
+      "expected": "返回 2xx（按 HTTP 创建语义）。契约未声明成功码，属文档缺口，记观测不判失败；若返回 405 或 5xx 则判失败",
+      "priority": "P2",
+      "evidence": "证据/PETSTORE-011.json"
+    },
+    {
+      "id": "SW-API-012",
+      "module": "接口/pet",
+      "feature": "错误处理",
+      "title": "非法 id 的错误响应体不得回显异常类名与原始入参",
+      "precondition": "无",
+      "steps": "1. GET /pet/abc\n2. 校验状态码为 4xx\n3. 校验响应体不出现 Exception、NumberFormatException、java. 等实现细节字样",
+      "expected": "返回 4xx，且响应体不包含 Exception / NumberFormatException / java. 任一字符串（错误信息应只描述入参非法，不暴露实现栈）",
+      "priority": "P1",
+      "evidence": "证据/PETSTORE-012.json"
+    }
+  ]
+}
