@@ -101,6 +101,12 @@
 ## 说明
 
 用例表 sheet「测试用例」第 1 行为表头，第 2 行起为数据（共 76 条，第 2–77 行），列含义与填写规范见 sheet「填写说明」；sheet「saucedemo」结构相同（9 列），共 36 条（SW-LOGIN-001~012 登录、SW-CART-001~012 商品与购物车、SW-CHECKOUT-001~012 结算）；sheet「saucedemo-DEF」为缺陷复现表，9 列（编号/缺陷标题/实验账号/操作步骤/预期/实际/对照组结果/归类/截图），共 9 条；sheet「petstore」为接口用例表（9 列，12 条 SW-API-001~012），执行结果列末尾指向 `证据/W3D2/PETSTORE-0xx.json`（手写脚本一轮的原始证据在 `证据/W3D1/PETSTORE-0xx.json`，目录规则见 `证据/说明.md`）。用例数、截图数一律以 校验用例表.py 的输出为准，不凭记忆写数字。
+## CI
+
+- 工作流：`.github/workflows/api-test.yml`，push 与手动 `workflow_dispatch` 触发；ubuntu-latest + Python 3.11，跑 12 条接口用例，junit 与 `证据/W3D2/` 作为 artifact 上传。
+- 最近一次成功运行：https://github.com/Mushu-MU/qa-practice/actions/runs/47318641061 （`success`）
+- 门禁口径：只允许已登记缺陷失败——`test_010_invalid_enum`（DEF-API-01）与 `test_012_error_body_leaks_exception`（DEF-API-02）。出现其它失败会红；这两条哪天不再失败也会红，提醒回来更新缺陷报告与名单。不做自动重试掩盖。
+
 ## 证据铁律
 
 证据目录只追加，不覆盖，不手改。目录按轮次分：`证据/W3D1/`（手写 requests 脚本轮）、`证据/W3D2/`（pytest 轮）；两套脚本都用 `--outdir` 指定输出目录，换一轮就换目录，永不与上一轮同名覆盖。文件名相同不代表可以覆盖——覆盖一次，证据链就断一次。
