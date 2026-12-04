@@ -84,7 +84,7 @@
 
 - 用例数 12、通过 10、失败 2：来自 校验用例表.py 输出「[petstore] 用例 12｜通过 10｜失败 2｜阻塞 0」与 证据/W3D2/PETSTORE-evidence.json 的 cases 数组（12 项）。
 - 断言总数：001 6 条、002 2 条、003 6 条、004 5 条、005 2 条、006 3 条、007 4 条、008 3 条、009 4 条、010 1 条、011 1 条、012 2 条，合计 39 条；失败 2 条（010、012）。001–010 的部分 36 条与手写脚本逐例相同。上一版写「37 条、失败 2 条」是错的：010 的「状态码 400」与「非 200」在 200 时同真同假，同一条断言数了两遍，等于把 1 个缺陷放大成 2 条。断言数 ≠ 缺陷数。
-- 重跑命令：PYTHONIOENCODING=utf-8 python 接口测试/petstore_api.py ，产物写入 证据/W3D1/。勘误后于 2026-12-04 18:21:49 重跑过一次，那次写的是顶层 证据/PETSTORE-*.json，覆盖了 18:12:59 的首次运行原件（事故经过见 §7.5 与 §8）。现在顶层那批已删除，首次运行原件已从提交 9e8bb77 原样恢复到 证据/W3D1/。
+- 重跑命令：PYTHONIOENCODING=utf-8 python 接口测试/petstore_api.py ，产物写入 证据/W3D1/。勘误后于 2026-12-04 18:21:49 重跑过一次，那次写的是顶层 证据/PETSTORE-*.json，覆盖了 18:12:59 的首次运行原件（事故经过见 §7.5 与 §8）。现在顶层那批已删除，首次运行原件已从提交 9e8bb77 恢复到 证据/W3D1/（内容一致、换行归一为 LF，核对命令见 §7.5）。
 
 ## 6. 局限与不确定性
 
@@ -102,6 +102,7 @@
 - 命令：pytest 接口测试/test_petstore.py --junitxml=证据/W3D2/pytest-w3d2.xml -v
 - junit 摘要（证据/W3D2/pytest-w3d2.xml 的 testsuite 属性）：tests=12、errors=0、failures=2、skipped=0、time=41.374、timestamp=2026-12-04T18:36:10。
 - 控制台摘要：2 failed, 10 passed in 41.40s。
+- 三个时间属同一次运行，不是三次运行：junit 起始 timestamp 18:36:10 → 各例采集 18:36:42 → 聚合收尾 collected_at 18:36:52。
 - 口径说明：12 条用例对应 12 个 test，实测 10 passed / 2 failed。本报告只引用实测数字，不引入未经核对的期望值。
 
 ### 7.2 与手写脚本的一致性
@@ -129,7 +130,7 @@
 
 结果：「证据 = 执行时刻的原始留痕」这条链在 HEAD 里断了。整改四步：
 
-1. 首次运行原件从提交 9e8bb77 逐份取回、原样写入 证据/W3D1/（不改字节，collected_at 仍是 18:12:59）。
+1. 首次运行原件从提交 9e8bb77 逐份取回写入 证据/W3D1/：**内容未改**（collected_at 仍是 18:12:59，010 保留原始 2 条断言），但换行被写盘工具由 CRLF 归一为 LF，字节数 969 → 935（差 34，正好是 34 个 CRLF）。不能说「不改字节」，只能说「内容等价」。核对命令（无输出即等价）：`git show 9e8bb77:证据/PETSTORE-010.json | diff -w --strip-trailing-cr - 证据/W3D1/PETSTORE-010.json`。
 2. 证据按执行器分目录：证据/W3D1/ 与 证据/W3D2/，两套脚本的 EVID 常量分别指向各自目录，物理上不可能再互相覆盖。
 3. 现行 pytest 一轮的输出在 证据/W3D2/，聚合 证据/W3D2/PETSTORE-evidence.json 标 runner=pytest、collected_at 2026-12-04 18:36:52。
 4. 顶层旧的 证据/PETSTORE-*.json、证据/PETSTORE-evidence.json、证据/W3D2/pytest-w3d2.xml、证据/W3D2/pytest-w3d2-fixtures.json 已删除，避免同名文件再被误读。

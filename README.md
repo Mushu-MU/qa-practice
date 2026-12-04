@@ -2,6 +2,16 @@
 
 我的软件测试实践记录，2026.11 起
 
+## 项目概览
+
+8 周软件测试实践，计划 4 周、已完成 3 周：W1 功能用例设计（76 条）、W2 浏览器真机执行与缺陷复现（36 条 + 9 条预设缺陷复现）、W3 接口测试与 CI（12 条）。
+
+- 用例：124 条（76 + 36 + 12），全部在 `测试用例-电商V1.xlsx` 的 4 个 sheet 里；数字由 `python 校验用例表.py` 现取，不手写。
+- 缺陷：3 条已登记——DEF-S1-02（空购物车可直接下单）、DEF-API-01（非法枚举被静默接受）、DEF-API-02（错误响应回显异常类名），各带判据与证据路径。
+- 提交：以 `git rev-list --count HEAD` 现取为准（本段撰写时实测 39 次）。
+- CI：GitHub Actions 跑 12 条接口用例，只允许已登记缺陷失败（见下文「CI」）。
+- 证据：按轮次分目录（`证据/W3D1/`、`证据/W3D2/`），只追加、不覆盖、不手改。
+
 ## 目录
 
 | 文件 | 内容 |
@@ -25,8 +35,10 @@
 | `接口测试/petstore_api.py` | W3·D1 接口测试脚本（requests），10 条 SW-API，请求与响应原文落盘到 `证据/` |
 | `接口测试/test_petstore.py` | W3·D2 pytest 版（fixture + parametrize + 直接 assert），12 条 SW-API；junit 报告 `证据/W3D2/pytest-w3d2.xml` |
 | `缺陷报告-W3.md` | W3 缺陷报告：DEF-API-01（枚举校验缺失）、DEF-API-02（异常回显），各四段 + 严重程度理由 |
-| `证据/` | 响应原文与聚合证据：`openapi-petstore-v2.json`（契约）、`PETSTORE-001..010.json`、`PETSTORE-evidence.json` |
+| `证据/` | 响应原文与聚合证据：`openapi-petstore-v2.json`（契约）、`W3D1/PETSTORE-001..010.json`（手写脚本轮）、`W3D2/PETSTORE-001..012.json` + `W3D2/PETSTORE-evidence.json` + `W3D2/pytest-w3d2.xml`（pytest 轮）；目录规则与时间线见 `证据/说明.md` |
 | `执行记录-petstore接口.md` | W3 执行报告：12 条 SW-API（通过 10 / 失败 2）+ 三层判据 + §0.1 勘误 + §7 pytest 重构与一致性对照 + OBS-API-1..6 + 局限 |
+| `执行汇总-W3.md` | W3 收尾：三周通过率对照表（W1/W2/W3）、39 条断言与 2 条缺陷的出处、CI 门禁口径 |
+| `复盘-W3.md` | W3 复盘：手改证据这个坑、两条原本会写错的结论、6 条可执行规则 + 3 句简历素材与 5 个追问 |
 | `screenshots/` | 真机执行截图，命名 `TC编号.png` / `SW编号.png`；一条用例可能不止一张（加 a/b/c 后缀），角标类另存 2 倍裁切图（-badge.png） |
 | `校验用例表.py` | 用例表自检：编号唯一、执行结果非空、截图引用与编号一一对应；截图按「文件数 / 去重后画面数」两个数报 |
 
@@ -104,6 +116,8 @@
 ## CI
 
 - 工作流：`.github/workflows/api-test.yml`，push 与手动 `workflow_dispatch` 触发；ubuntu-latest + Python 3.11，跑 12 条接口用例，junit 与 `证据/W3D2/` 作为 artifact 上传。
+- 首次运行（提交 5149dd6）是**红的**：pytest 退出码 1，原因是 `test_010_invalid_enum` 与 `test_012_error_body_leaks_exception` 这两条已登记缺陷本来就是失败——真实结果，不是环境事故。
+- 处置：不加重试掩盖，改成双向门禁（提交 ad9b5e6）。同一个失败的集合被显式登记后，运行转绿。
 - 最近一次成功运行：https://github.com/Mushu-MU/qa-practice/actions/runs/47318641061 （`success`）
 - 门禁口径：只允许已登记缺陷失败——`test_010_invalid_enum`（DEF-API-01）与 `test_012_error_body_leaks_exception`（DEF-API-02）。出现其它失败会红；这两条哪天不再失败也会红，提醒回来更新缺陷报告与名单。不做自动重试掩盖。
 
