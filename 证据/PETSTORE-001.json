@@ -1,0 +1,74 @@
+{
+  "case_id": "SW-API-001",
+  "collected_at": "2026-12-04 18:12:34 +0800",
+  "base_url": "https://petstore.swagger.io/v2",
+  "steps": [
+    {
+      "method": "GET",
+      "url": "https://petstore.swagger.io/v2/pet/990001",
+      "params": null,
+      "request_body": null,
+      "status_code": 200,
+      "content_type": "application/json",
+      "elapsed_ms": 1287,
+      "response_text": "{\"id\":990001,\"category\":{\"id\":1,\"name\":\"qa\"},\"name\":\"qa-w3d1-base\",\"photoUrls\":[\"https://example.com/base.png\"],\"tags\":[{\"id\":1,\"name\":\"w3d1\"}],\"status\":\"available\"}",
+      "response_json": {
+        "id": 990001,
+        "category": {
+          "id": 1,
+          "name": "qa"
+        },
+        "name": "qa-w3d1-base",
+        "photoUrls": [
+          "https://example.com/base.png"
+        ],
+        "tags": [
+          {
+            "id": 1,
+            "name": "w3d1"
+          }
+        ],
+        "status": "available"
+      }
+    }
+  ],
+  "assertions": [
+    {
+      "name": "状态码 200",
+      "expected": "200",
+      "actual": 200,
+      "ok": true
+    },
+    {
+      "name": "Content-Type 为 application/json",
+      "expected": "application/json",
+      "actual": "application/json",
+      "ok": true
+    },
+    {
+      "name": "id 为整数且等于 990001",
+      "expected": "int 990001",
+      "actual": "990001",
+      "ok": true
+    },
+    {
+      "name": "name 为字符串且等于 qa-w3d1-base",
+      "expected": "qa-w3d1-base",
+      "actual": "'qa-w3d1-base'",
+      "ok": true
+    },
+    {
+      "name": "photoUrls 为字符串数组",
+      "expected": "array of string",
+      "actual": "['https://example.com/base.png']",
+      "ok": true
+    },
+    {
+      "name": "status 属于枚举",
+      "expected": "available/pending/sold",
+      "actual": "'available'",
+      "ok": true
+    }
+  ],
+  "verdict": "通过：状态码 200; Content-Type 为 application/json; id 为整数且等于 990001; name 为字符串且等于 qa-w3d1-base; photoUrls 为字符串数组; status 属于枚举"
+}

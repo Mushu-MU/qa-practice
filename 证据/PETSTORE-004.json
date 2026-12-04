@@ -1,0 +1,113 @@
+{
+  "case_id": "SW-API-004",
+  "collected_at": "2026-12-04 18:12:43 +0800",
+  "base_url": "https://petstore.swagger.io/v2",
+  "steps": [
+    {
+      "method": "PUT",
+      "url": "https://petstore.swagger.io/v2/pet",
+      "params": null,
+      "request_body": {
+        "id": 990002,
+        "name": "qa-w3d1-updated",
+        "photoUrls": [
+          "https://example.com/c.png"
+        ],
+        "status": "sold",
+        "category": {
+          "id": 1,
+          "name": "qa"
+        },
+        "tags": [
+          {
+            "id": 1,
+            "name": "w3d1"
+          }
+        ]
+      },
+      "status_code": 200,
+      "content_type": "application/json",
+      "elapsed_ms": 1282,
+      "response_text": "{\"id\":990002,\"category\":{\"id\":1,\"name\":\"qa\"},\"name\":\"qa-w3d1-updated\",\"photoUrls\":[\"https://example.com/c.png\"],\"tags\":[{\"id\":1,\"name\":\"w3d1\"}],\"status\":\"sold\"}",
+      "response_json": {
+        "id": 990002,
+        "category": {
+          "id": 1,
+          "name": "qa"
+        },
+        "name": "qa-w3d1-updated",
+        "photoUrls": [
+          "https://example.com/c.png"
+        ],
+        "tags": [
+          {
+            "id": 1,
+            "name": "w3d1"
+          }
+        ],
+        "status": "sold"
+      }
+    },
+    {
+      "method": "GET",
+      "url": "https://petstore.swagger.io/v2/pet/990002",
+      "params": null,
+      "request_body": null,
+      "status_code": 200,
+      "content_type": "application/json",
+      "elapsed_ms": 2432,
+      "response_text": "{\"id\":990002,\"category\":{\"id\":1,\"name\":\"qa\"},\"name\":\"qa-w3d1-updated\",\"photoUrls\":[\"https://example.com/c.png\"],\"tags\":[{\"id\":1,\"name\":\"w3d1\"}],\"status\":\"sold\"}",
+      "response_json": {
+        "id": 990002,
+        "category": {
+          "id": 1,
+          "name": "qa"
+        },
+        "name": "qa-w3d1-updated",
+        "photoUrls": [
+          "https://example.com/c.png"
+        ],
+        "tags": [
+          {
+            "id": 1,
+            "name": "w3d1"
+          }
+        ],
+        "status": "sold"
+      }
+    }
+  ],
+  "assertions": [
+    {
+      "name": "PUT 返回 200",
+      "expected": "200",
+      "actual": 200,
+      "ok": true
+    },
+    {
+      "name": "回查状态码 200",
+      "expected": "200",
+      "actual": 200,
+      "ok": true
+    },
+    {
+      "name": "name 已变为 qa-w3d1-updated",
+      "expected": "qa-w3d1-updated",
+      "actual": "'qa-w3d1-updated'",
+      "ok": true
+    },
+    {
+      "name": "status 已变为 sold",
+      "expected": "sold",
+      "actual": "'sold'",
+      "ok": true
+    },
+    {
+      "name": "id 未被改写",
+      "expected": "990002",
+      "actual": "990002",
+      "ok": true
+    }
+  ],
+  "verdict": "通过：PUT 返回 200; 回查状态码 200; name 已变为 qa-w3d1-updated; status 已变为 sold; id 未被改写"
+}

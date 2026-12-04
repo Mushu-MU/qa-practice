@@ -8,7 +8,7 @@ import openpyxl
 BASE = os.path.dirname(os.path.abspath(__file__))
 XLSX = os.path.join(BASE, "测试用例-电商V1.xlsx")
 SHOT_DIR = os.path.join(BASE, "screenshots")
-SHEETS = ["测试用例", "saucedemo"]
+SHEETS = ["测试用例", "saucedemo", "petstore"]
 DEF_SHEET = "saucedemo-DEF"
 FUZZY = ["显示正常", "无异常", "一切正常", "正常显示"]
 ID_RE = re.compile(r"^(TC|SW)-[A-Z]+-\d+$")

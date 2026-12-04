@@ -1,0 +1,85 @@
+# petstore 接口测试执行报告（W3·D1 / 2026.12.04）
+
+> 被测对象 https://petstore.swagger.io/v2 ，契约 OpenAPI 2.0（Swagger Petstore 1.0.7）。
+> 预期来自契约与 HTTP 语义，执行前单独 commit（0810cf5，_w3d1_expectations.json，blob 2678eebac1f1e1aa24c2f9163a959fe8fa6dd67d），跑完后未修改预期。
+
+## 0. 范围与结论
+
+10 条接口用例，全部真跑：**通过 9 条，失败 1 条（SW-API-010），阻塞 0 条**。
+
+- 主证据：证据/PETSTORE-001.json 到 PETSTORE-010.json（每次请求的方法、URL、请求体、状态码、Content-Type、耗时、响应原文全文），聚合索引 证据/PETSTORE-evidence.json。
+- 契约原件：证据/openapi-petstore-v2.json，SHA256 前 16 位 bb116730d391e330。
+- 预期文件 SHA256 前 16 位 639f9f365d95c6cd（聚合 JSON 里也记了同一值，两边可对）。
+- 本模块没有截图。接口测试的主证据是响应原文，截图只能证明「页面长什么样」，证明不了状态码与字段类型。
+
+## 1. 判据分层（这三层缺一层就不算测完）
+
+| 层 | 判据 | 落在哪个证据字段 |
+| --- | --- | --- |
+| 协议层 | 状态码、Content-Type | steps[].status_code、content_type |
+| 业务层 | 字段名、类型、必填、枚举 | assertions[]（id 是 int、status 属枚举、photoUrls 是字符串数组） |
+| 副作用层 | 写完读回 | 003/004/005/009 都有第二次 GET 或第二次 DELETE |
+
+## 2. 结果一览
+
+| 编号 | 检查点 | 关键实际值 | 判定 |
+| --- | --- | --- | --- |
+| SW-API-001 | GET 存在 pet，字段符合 Pet 契约 | 200，id=990001（int），name=qa-w3d1-base，photoUrls=[https://example.com/base.png]，status=available | 通过 |
+| SW-API-002 | GET 不存在 id | 404，body={"code":1,"type":"error","message":"Pet not found"} | 通过 |
+| SW-API-003 | POST 创建后 GET 回查 | POST 200 后 GET 200，id/name/photoUrls/status 四项逐项相等 | 通过 |
+| SW-API-004 | PUT 更新后 GET 确认 | PUT 200 后 GET 200，name=qa-w3d1-updated、status=sold、id 仍 990002 | 通过 |
+| SW-API-005 | DELETE 后 GET | DELETE 200 后 GET 404 | 通过 |
+| SW-API-006 | 负数 id | GET /pet/-1 返回 404，body 同 002 | 通过 |
+| SW-API-007 | name 长 1000 | POST 200，回查 name 长度 1000 且内容完全一致（不截断） | 通过 |
+| SW-API-008 | id 传字符串 | GET /pet/abc 返回 404，body 见 §3.1 | 通过（响应体问题记观测） |
+| SW-API-009 | 同一 DELETE 两次 | 第一次 200，第二次 404，之后 GET 404 | 通过 |
+| SW-API-010 | findByStatus 非法枚举 | GET /pet/findByStatus?status=not-a-status 返回 200，body=[] | **失败** |
+
+## 3. 两条值得单独说的
+
+### 3.1 SW-API-008：状态码是对的，响应体泄露了实现细节
+
+实测响应原文：
+
+```json
+{"code":404,"type":"unknown","message":"java.lang.NumberFormatException: For input string: \"abc\""}
+```
+
+判定仍是通过——用例预期只写了「4xx、不得 5xx、不得 200」，这三条都成立。但把 Java 异常类名和原始输入回显给客户端，属于信息泄露的典型形态（攻击者据此知道后端是 Java、参数直接进了类型转换）。
+
+处理：作为观测 OBS-API-1 记下，**不改判定**。改判定等于事后改预期，那正是 W1 被批评过的毛病。如果要做成缺陷，需要先补一条预期为「4xx 且响应体不出现在异常类名」的用例，再执行——这是 W3·D2 的事。
+
+### 3.2 SW-API-010：非法枚举被当成合法查询
+
+契约里 status 的 enum 只有 available / pending / sold 三个值。传 not-a-status 时服务端返回 200 与空数组：
+
+```json
+[]
+```
+
+这不是「查不到」，而是「非法入参被静默接受」。后果：调用方把参数拼错（例如 status=Available 大小写错）时，拿到的是 200 + 空列表，会被误读成「没有符合条件的宠物」，而不是「你的参数非法」。这类静默失败在排障时最费时间。
+
+缺陷候选 DEF-API-01：入参枚举校验缺失，建议返回 400 并说明合法取值范围。严重程度 P2（不影响正常调用，影响错误可发现性）。
+
+## 4. 观测项（不进缺陷单，先记录）
+
+| 编号 | 现象 | 为什么不算缺陷 |
+| --- | --- | --- |
+| OBS-API-1 | /pet/abc 的 404 响应体含 java.lang.NumberFormatException 与原始输入 | 预期没覆盖，先记不改判 |
+| OBS-API-2 | 非法枚举返回 200 空数组（与 010 同源） | 已作为 010 失败记录，此处只留索引 |
+| OBS-API-3 | 契约 /pet 系列 responses 为空对象，状态码无文档依据 | 文档缺口，不是行为缺陷 |
+| OBS-API-4 | 不带 api_key、不带 OAuth2 也能读写 /pet | 公开演示环境的有意开放，不作缺陷主张 |
+
+## 5. 数字口径与核实方式
+
+- 用例数 10、通过 9、失败 1：来自 校验用例表.py 输出「[petstore] 用例 10｜通过 9｜失败 1｜阻塞 0」与 证据/PETSTORE-evidence.json 的 cases 数组（10 项）。
+- 断言总数：001 6 条、002 2 条、003 6 条、004 5 条、005 2 条、006 3 条、007 4 条、008 3 条、009 4 条、010 2 条，合计 37 条；失败 2 条都在 010。
+- 重跑命令：PYTHONIOENCODING=utf-8 python 接口测试/petstore_api.py ，产物覆盖 证据/PETSTORE-*.json。
+
+## 6. 局限与不确定性
+
+1. petstore 是公共演示服务，数据被其他使用者共享。本轮用 990001/990002/990003/990005/999999999 这类高位 id 避免撞车，脚本开头先 DELETE 这四个 id 做清理（证据里 setup.cleanup 记录了四次 404）。
+2. 未测并发写入、未测 /pet/{petId}/uploadImage 与 /pet/findByTags、未测 OAuth2 scope 越权。
+3. 耗时字段（elapsed_ms）含公网往返，只作参考，不作性能结论。
+4. 007 只验证了 1000 字不被截断，没有找到上限。契约没声明 maxLength，所以「上限在哪」这个问题本轮无法回答，需要逐步加长试探，留到 W3·D2。
+5. 006 与 008 都返回 404，说明服务端把「路径参数类型错误」与「资源不存在」归成了同一个状态码；这本身是一个语义模糊点，但预期写的是 400 或 404，因此不判失败，记在观测里。
