@@ -1,0 +1,134 @@
+{
+  "meta": {
+    "day": "W3·D1",
+    "target": "https://petstore.swagger.io/v2",
+    "contract": {
+      "file": "证据/openapi-petstore-v2.json",
+      "swagger": "2.0",
+      "title": "Swagger Petstore",
+      "version": "1.0.7",
+      "note": "该版本 /pet 系列未声明 responses，状态码预期取自 HTTP 语义，见 笔记/接口测试基础.md §6"
+    },
+    "created_at": "2026-12-04 18:20 +08:00",
+    "status": "预期先落盘，执行前写定，跑完后不改预期；与执行结果分两次 commit",
+    "ids": {
+      "base": 990001,
+      "create": 990002,
+      "idem": 990003,
+      "longname": 990005,
+      "missing": 999999999
+    }
+  },
+  "cases": [
+    {
+      "id": "SW-API-001",
+      "module": "接口/pet",
+      "feature": "查询",
+      "title": "GET 已存在的 pet 返回 200 且字段符合 Pet 契约",
+      "precondition": "已用 POST /pet 创建 id=990001（name=qa-w3d1-base，photoUrls=[https://example.com/base.png]，status=available）",
+      "steps": "1. GET /pet/990001\n2. 校验状态码与 Content-Type\n3. 逐字段校验 id 为整数且等于 990001、name 为字符串且等于 qa-w3d1-base、photoUrls 为数组且元素为字符串、status 属于 available/pending/sold",
+      "expected": "返回 200；Content-Type 为 application/json；响应体 id 为整数且等于 990001，name 为字符串且等于 qa-w3d1-base，photoUrls 为数组且元素均为字符串，status 取值属于 available/pending/sold",
+      "priority": "P0",
+      "evidence": "证据/PETSTORE-001.json"
+    },
+    {
+      "id": "SW-API-002",
+      "module": "接口/pet",
+      "feature": "查询",
+      "title": "GET 不存在的 pet 返回 404",
+      "precondition": "id=999999999 在系统中不存在（先 GET 一次确认为空）",
+      "steps": "1. GET /pet/999999999\n2. 记录状态码与响应体\n3. 确认响应体不是 Pet 对象",
+      "expected": "返回 404；响应体不含 Pet 的 name/photoUrls 字段（不是对象本体）",
+      "priority": "P1",
+      "evidence": "证据/PETSTORE-002.json"
+    },
+    {
+      "id": "SW-API-003",
+      "module": "接口/pet",
+      "feature": "创建",
+      "title": "POST 创建后 GET 回查，四项字段一致",
+      "precondition": "id=990002 未被占用",
+      "steps": "1. POST /pet，请求体 id=990002、name=qa-w3d1-created、photoUrls=[https://example.com/c.png]、status=pending\n2. 记录状态码与响应体\n3. GET /pet/990002，与请求体逐项比对 id/name/photoUrls/status",
+      "expected": "POST 返回 2xx；随后 GET 返回 200，且 id/name/photoUrls/status 四项与创建请求逐项相等（写入必须读回）",
+      "priority": "P0",
+      "evidence": "证据/PETSTORE-003.json"
+    },
+    {
+      "id": "SW-API-004",
+      "module": "接口/pet",
+      "feature": "更新",
+      "title": "PUT 更新后 GET 确认字段真的变了且 id 未被改写",
+      "precondition": "id=990002 已按 SW-API-003 创建（name=qa-w3d1-created，status=pending）",
+      "steps": "1. PUT /pet，请求体 id=990002、name=qa-w3d1-updated、photoUrls=[https://example.com/c.png]、status=sold\n2. 记录状态码\n3. GET /pet/990002 比对 name/status/id",
+      "expected": "PUT 返回 200；随后 GET 返回 200，name 为 qa-w3d1-updated、status 为 sold、id 仍为 990002 未被改写",
+      "priority": "P0",
+      "evidence": "证据/PETSTORE-004.json"
+    },
+    {
+      "id": "SW-API-005",
+      "module": "接口/pet",
+      "feature": "删除",
+      "title": "DELETE 后 GET 返回 404，删除生效",
+      "precondition": "id=990002 存在（承接 SW-API-004 的状态）",
+      "steps": "1. DELETE /pet/990002\n2. 记录状态码\n3. GET /pet/990002",
+      "expected": "DELETE 返回 200；随后 GET 返回 404",
+      "priority": "P0",
+      "evidence": "证据/PETSTORE-005.json"
+    },
+    {
+      "id": "SW-API-006",
+      "module": "接口/pet",
+      "feature": "参数边界",
+      "title": "负数 id 返回 4xx 而不是 5xx 或 200",
+      "precondition": "无需前置数据",
+      "steps": "1. GET /pet/-1\n2. 记录状态码与响应体\n3. 判断是否 5xx、是否为 Pet 对象",
+      "expected": "返回 4xx（400 或 404）；不得返回 5xx；不得返回 200 与 Pet 对象",
+      "priority": "P1",
+      "evidence": "证据/PETSTORE-006.json"
+    },
+    {
+      "id": "SW-API-007",
+      "module": "接口/pet",
+      "feature": "参数边界",
+      "title": "1000 字 name 的创建与回查不被截断",
+      "precondition": "id=990005 未被占用；契约未声明 name 的 maxLength",
+      "steps": "1. POST /pet，name 为 1000 个字符 a，id=990005，photoUrls=[https://example.com/l.png]，status=available\n2. 记录状态码与响应体 name 长度\n3. GET /pet/990005 比对长度与内容",
+      "expected": "POST 返回 2xx；随后 GET 返回的 name 长度仍为 1000 且与请求完全一致（契约未限长，不允许静默截断或拒绝）",
+      "priority": "P2",
+      "evidence": "证据/PETSTORE-007.json"
+    },
+    {
+      "id": "SW-API-008",
+      "module": "接口/pet",
+      "feature": "参数边界",
+      "title": "id 传字符串返回 4xx 而不是 5xx",
+      "precondition": "无需前置数据",
+      "steps": "1. GET /pet/abc\n2. 记录状态码与响应体\n3. 判断是否 5xx、是否 200",
+      "expected": "返回 4xx（400 或 404）；不得返回 5xx；不得返回 200",
+      "priority": "P1",
+      "evidence": "证据/PETSTORE-008.json"
+    },
+    {
+      "id": "SW-API-009",
+      "module": "接口/pet",
+      "feature": "幂等",
+      "title": "同一 DELETE 发两次：第二次 404 才是对的",
+      "precondition": "id=990003 已存在",
+      "steps": "1. DELETE /pet/990003，记录状态码\n2. 再次 DELETE /pet/990003，记录状态码\n3. GET /pet/990003",
+      "expected": "第一次 DELETE 返回 200；第二次 DELETE 同一 id 返回 404；两次之后 GET 返回 404（幂等看资源状态，不要求两次响应码相同）",
+      "priority": "P1",
+      "evidence": "证据/PETSTORE-009.json"
+    },
+    {
+      "id": "SW-API-010",
+      "module": "接口/pet",
+      "feature": "枚举校验",
+      "title": "findByStatus 传非法枚举值应被拒绝",
+      "precondition": "无需前置数据；契约 status 枚举只有 available/pending/sold",
+      "steps": "1. GET /pet/findByStatus?status=not-a-status\n2. 记录状态码与响应体\n3. 判断是否 200 且返回数组",
+      "expected": "返回 400（契约枚举只有 available/pending/sold）；若返回 200 则视为入参枚举校验缺失",
+      "priority": "P1",
+      "evidence": "证据/PETSTORE-010.json"
+    }
+  ]
+}
