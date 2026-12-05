@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+from selenium.webdriver.common.action_chains import ActionChains
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
@@ -192,7 +193,17 @@ class InventoryPage:
                   ready: document.readyState,
                 };
             """, btn)
-            print('CLICKDEBUG[%s] last=%r info=%s' % (name, last, info))
+            import selenium
+            print('CLICKDEBUG[%s] last=%r selenium=%s chrome=%s dpr=%s info=%s' % (
+                name, last, selenium.__version__, self.d.capabilities.get('browserVersion'),
+                self.d.execute_script('return window.devicePixelRatio'), info))
+            before = self._row_button_text(name)
+            try:
+                ActionChains(self.d).move_to_element(btn).pause(0.3).click().perform()
+                WebDriverWait(self.d, 5).until(lambda d: self._row_button_text(name) != before)
+                print('CLICKDEBUG[%s] actionchains_click=works' % name)
+            except TimeoutException:
+                print('CLICKDEBUG[%s] actionchains_click=noeffect' % name)
             js_before = self._row_button_text(name)
             self.d.execute_script('arguments[0].click()', btn)
             try:
