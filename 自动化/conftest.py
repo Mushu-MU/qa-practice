@@ -34,9 +34,8 @@ def _chromedriver():
     return str(default) if default.exists() else None
 
 
-@pytest.fixture()
-def driver(request):
-    '''函数级 driver：每个用例一个干净会话，用例之间不共享 Cookie 与页面状态。'''
+def _build_driver(request):
+    '''按命令行参数造一个干净会话（driver fixture 与 driver_factory 共用同一套配置）。'''
     opts = Options()
     if request.config.getoption('--browser') == 'chrome-headless':
         opts.add_argument('--headless=new')
@@ -49,9 +48,35 @@ def driver(request):
     path = _chromedriver()
     d = webdriver.Chrome(service=Service(path), options=opts) if path else webdriver.Chrome(options=opts)
     d.set_window_size(1426, 900)
+    return d
+
+
+@pytest.fixture()
+def driver(request):
+    '''函数级 driver：每个用例一个干净会话，用例之间不共享 Cookie 与页面状态。'''
+    d = _build_driver(request)
     request.node._driver = d
     yield d
     d.quit()
+
+
+@pytest.fixture()
+def driver_factory(request):
+    '''用例内部需要「每个账号一次干净会话」时用；结束时统一 quit，不留僵尸进程。'''
+    created = []
+
+    def make():
+        d = _build_driver(request)
+        request.node._driver = d
+        created.append(d)
+        return d
+
+    yield make
+    for d in created:
+        try:
+            d.quit()
+        except Exception:  # noqa: BLE001 - 关闭失败不应盖住用例结果
+            pass
 
 
 @pytest.hookimpl(wrapper=True)

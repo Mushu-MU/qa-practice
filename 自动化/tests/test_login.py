@@ -16,27 +16,6 @@ PWD = 'secret_sauce'
 LOCKED = 'Epic sadface: Sorry, this user has been locked out.'
 MISMATCH = 'Epic sadface: Username and password do not match any user in this service'
 
-def diag(driver, tag):
-    '''CI 上排查「点击无效」用：打印 readyState、DOM 规模、错误节点数与浏览器控制台日志。'''
-    try:
-        ready = driver.execute_script('return document.readyState')
-        html_len = driver.execute_script('return document.body.innerHTML.length')
-        err_nodes = driver.execute_script('return document.querySelectorAll("[data-test=error]").length')
-    except Exception as exc:  # noqa: BLE001
-        ready, html_len, err_nodes = 'ERR:%s' % exc, -1, -1
-    try:
-        logs = [e['message'][:160] for e in driver.get_log('browser')][-3:]
-    except Exception as exc:  # noqa: BLE001
-        logs = ['no-log:%s' % exc]
-    try:
-        title = driver.title
-        text = driver.execute_script('return (document.body && document.body.innerText || "").slice(0, 160)')
-        roots = driver.execute_script('return document.querySelectorAll("#root, [data-test=login-button], [data-test=inventory-list]").length')
-    except Exception as exc:  # noqa: BLE001
-        title, text, roots = 'ERR:%s' % exc, '', -1
-    print('DIAG[%s] url=%s ready=%s errNodes=%d htmlLen=%d title=%s roots=%d text=%s logs=%s' % (
-        tag, driver.current_url, ready, err_nodes, html_len, title, roots, text.replace(chr(10), ' / '), logs))
-
 
 def open_login(driver, base_url):
     return LoginPage(driver, base_url).open()
@@ -100,28 +79,27 @@ def test_007_password_is_case_sensitive(driver, base_url):
     assert msg == MISMATCH, '提示文案 期望 [%s]，实际 [%s]' % (MISMATCH, msg)
 
 
-def test_008_all_demo_accounts_share_one_password(driver, base_url):
+def test_008_all_demo_accounts_share_one_password(driver_factory, base_url):
     '''SW-LOGIN-008 6 个演示账号用同一密码 secret_sauce 逐一登录'''
     accounts = ['standard_user', 'locked_out_user', 'problem_user',
                 'performance_glitch_user', 'error_user', 'visual_user']
     seen = []
+    # 每个账号一次干净会话：CI 上「同一浏览器里删 Cookie 再登录」会让 saucedemo 的登录表单在整个
+    # 页面里消失（run 47467759200 / 47468360968：htmlLen 3294→1508，DOM 里没有 form，点击自然无效），
+    # 那是会话状态叠加造成的环境噪声，不是被测行为。手工执行时每换一个账号也是重新开浏览器。
     for acc in accounts:
-        driver.delete_all_cookies()
-        page = open_login(driver, base_url)
-        page.fill(acc, PWD)
+        d = driver_factory()
         try:
-            page.submit()
+            page = LoginPage(d, base_url).open().login(acc, PWD)
             if acc == 'locked_out_user':
-                diag(driver, acc)
-        except AssertionError:
-            diag(driver, acc + '-submit-failed')
-            raise
-        if acc == 'locked_out_user':
-            seen.append((acc, page.error_text(), driver.current_url))
-            assert page.error_text() == LOCKED, 'locked_out_user 提示 实际 [%s]' % page.error_text()
-        else:
-            InventoryPage(driver, base_url).wait_loaded()
-            seen.append((acc, '/inventory.html' in driver.current_url, driver.current_url))
+                msg = page.error_text()
+                seen.append((acc, msg, d.current_url))
+                assert msg == LOCKED, 'locked_out_user 提示 实际 [%s]' % msg
+            else:
+                InventoryPage(d, base_url).wait_loaded()
+                seen.append((acc, '/inventory.html' in d.current_url, d.current_url))
+        finally:
+            d.quit()
     ok = [a for a, r, u in seen if a != 'locked_out_user' and r is True]
     assert sorted(ok) == sorted(a for a in accounts if a != 'locked_out_user'), '能登录的账号 实际 %s' % ok
 
