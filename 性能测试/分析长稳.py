@@ -7,6 +7,7 @@
 不猜：缺文件就报错退出，不生成空结论。
 """
 import csv, os, statistics, sys
+from collections import Counter
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RES = os.path.join(ROOT, '结果')
@@ -107,6 +108,8 @@ def main():
         print('python RSS: 首 %.1f MB / 末 %.1f MB / 峰 %.1f MB / 谷 %.1f MB（首→末 %+.1f MB）' % (
             rss[0], rss[-1], max(rss), min(rss), rss[-1] - rss[0]))
         print('python 线程数: min %.0f / max %.0f' % (min(thr), max(thr)))
+        cnt = Counter(int(x) for x in thr)
+        print('线程数分布: ' + ' / '.join('%d×%d' % (k, v) for k, v in cnt.most_common()) + '（共 %d 个采样点）' % len(thr))
         print('python CPU%% 中位数 %.1f%%（单核=100%%）' % statistics.median(cpu))
     if jrss:
         print('java RSS: 首 %.1f MB / 末 %.1f MB / 峰 %.1f MB（首→末 %+.1f MB）' % (
