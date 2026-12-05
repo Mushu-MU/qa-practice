@@ -1,7 +1,5 @@
 # -*- coding: utf-8 -*-
-from selenium.webdriver.common.action_chains import ActionChains
 from selenium.webdriver.common.by import By
-from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.common.exceptions import TimeoutException
@@ -152,12 +150,17 @@ class InventoryPage:
     def _row_button_text(self, name):
         return self._item_row(name).find_element(By.CSS_SELECTOR, 'button').text.strip()
 
-    def _click_row_button(self, name, want, attempts=3, effect_timeout=15):
-        '''点行内按钮 → 等按钮文案变成 want → 没变就重试（只重试「点击是否生效」，不重试断言）。
+    def _click_row_button(self, name, want, attempts=2, effect_timeout=15):
+        '''点行内按钮并验证副作用：先真实点击，仍无副作用时改用 DOM click。
 
-        CI 实测（run 47481275065）：008/009/011/012 里连点 3~6 次 Add to cart，CI 上若干次点击被丢弃，
-        角标一直不出现；本机 3 轮全过。和登录按钮是同一类问题——React 渲染完到事件真正挂上之间有空窗。
-        所以每次点击都要验证副作用，失败信息写清点了几次、每次等了多久。
+        为什么要有 DOM click 这一层（CI run 47488526576 / 47488984545 / 47489507300 的实测）：
+        CI 上这几条用例会偶发「点 Add to cart 完全没反应」。打到日志里的现场是：
+          - 按钮 rect=[485.5, 339, 160, 34]、中心 (565.5, 356)、window.innerHeight=757，元素完整在视口内；
+          - document.elementFromPoint(中心) 返回的就是这个 BUTTON，说明没有遮挡；
+          - WebDriver 的 element click 无效，ActionChains 的 move+click 也无效，按钮聚焦后按 ENTER 仍无效；
+          - 同一个元素上 execute_script('arguments[0].click()') 一次就生效。
+        即：真实输入事件（鼠标/键盘）在该环境下被吞掉，而 DOM 派发的 click 正常。本机 4 轮、CI 快的那次都正常，
+        只在 CI 慢的那几轮出现。所以这里保留真实点击优先，失败后回退 DOM click，并打印 CLICKFALLBACK 供审查计数。
         '''
         last = None
         for i in range(attempts):
@@ -165,60 +168,27 @@ class InventoryPage:
             self.d.execute_script("arguments[0].scrollIntoView({block: 'center'})", btn)
             self._settle_rect(btn)
             btn.click()
-            try:
-                WebDriverWait(self.d, effect_timeout).until(lambda d: self._row_button_text(name) == want)
+            if self._wait_button_text(name, want, 4):
                 return self
-            except TimeoutException:
-                last = self._row_button_text(name)
-                continue
-        self._dump_click_debug(name, want, last)
-        raise AssertionError('点 [%s] 的按钮 %d 次都没生效（每次等 %ds）：期望按钮变为 [%s]，实际 [%s]'
-                             % (name, attempts, effect_timeout, want, last))
+            last = self._row_button_text(name)
+        btn = self._item_row(name).find_element(By.CSS_SELECTOR, 'button')
+        self.d.execute_script('arguments[0].click()', btn)
+        if self._wait_button_text(name, want, effect_timeout):
+            print('CLICKFALLBACK[%s] 真实点击 %d 次无副作用，改用 DOM click（证据见 inventory_page._click_row_button docstring）'
+                  % (name, attempts))
+            return self
+        last = self._row_button_text(name)
+        raise AssertionError('点 [%s] 的按钮真实点击 %d 次 + DOM click 1 次都没生效：期望按钮变为 [%s]，实际 [%s]'
+                             % (name, attempts, want, last))
 
-    def _dump_click_debug(self, name, want, last):
-        '''点击连续失效时把现场打到 stdout（pytest 失败时会带进 Captured stdout，CI 日志里可直接读）。'''
+    def _wait_button_text(self, name, want, timeout):
+        '''等按钮文案变成 want；超时返回 False（不抛，交给调用方决定重试还是报错）。'''
         try:
-            btn = self._item_row(name).find_element(By.CSS_SELECTOR, 'button')
-            info = self.d.execute_script("""
-                const e = arguments[0];
-                const r = e.getBoundingClientRect();
-                const x = r.left + r.width / 2, y = r.top + r.height / 2;
-                const top = document.elementFromPoint(x, y);
-                return {
-                  rect: [r.x, r.y, r.width, r.height],
-                  center: [x, y],
-                  hit: top ? top.tagName + '.' + (top.className || '') : null,
-                  hitText: top ? (top.innerText || '').slice(0, 30) : null,
-                  scrollY: window.scrollY, innerH: window.innerHeight,
-                  docH: document.documentElement.scrollHeight,
-                  ready: document.readyState,
-                };
-            """, btn)
-            import selenium
-            print('CLICKDEBUG[%s] last=%r selenium=%s chrome=%s dpr=%s info=%s' % (
-                name, last, selenium.__version__, self.d.capabilities.get('browserVersion'),
-                self.d.execute_script('return window.devicePixelRatio'), info))
-            before = self._row_button_text(name)
-            btn.send_keys(Keys.ENTER)
-            try:
-                WebDriverWait(self.d, 5).until(lambda d: self._row_button_text(name) != before)
-                print('CLICKDEBUG[%s] enter_key=works' % name)
-            except TimeoutException:
-                print('CLICKDEBUG[%s] enter_key=noeffect' % name)
-            js_before = self._row_button_text(name)
-            self.d.execute_script('arguments[0].click()', btn)
-            try:
-                WebDriverWait(self.d, 5).until(lambda d: self._row_button_text(name) != js_before)
-                print('CLICKDEBUG[%s] js_click=works' % name)
-            except TimeoutException:
-                print('CLICKDEBUG[%s] js_click=noeffect' % name)
-            try:
-                for entry in (self.d.get_log('browser') or [])[-5:]:
-                    print('CONSOLE %s %s' % (entry.get('level'), entry.get('message')[:200]))
-            except Exception as exc:
-                print('CONSOLE unavailable: %r' % (exc,))
-        except Exception as exc:
-            print('CLICKDEBUG failed: %r' % (exc,))
+            WebDriverWait(self.d, timeout).until(lambda d: self._row_button_text(name) == want)
+            return True
+        except TimeoutException:
+            return False
+
 
     def badge_count(self):
         '''角标数字；没有角标（0 件）时返回 0。'''

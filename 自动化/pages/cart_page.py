@@ -37,10 +37,11 @@ class CartPage:
     def cart_item_names(self):
         return self.item_names()
 
-    def remove_all(self, attempts=3, effect_timeout=15):
-        '''逐行点 Remove，直到购物车清空；返回被移除的商品名顺序。
+    def remove_all(self, attempts=2, effect_timeout=15):
+        '''逐行点 Remove 直到清空，返回被移除的商品名顺序；每次点击都验证「行数真的减少」。
 
-        每次点击都验证「行数真的减少」，没减少就再点——CI 上出现过点击被丢弃（见 inventory_page._click_row_button）。
+        真实点击无效时回退 DOM click，原因与证据见 inventory_page._click_row_button 的 docstring
+        （CI 上真实鼠标/键盘输入会被吞，DOM click 正常）。
         '''
         removed = []
         while True:
@@ -49,19 +50,29 @@ class CartPage:
                 return removed
             name = rows[0].find_element(*self.ITEM_NAME).text
             n0 = len(rows)
-            left = None
             for i in range(attempts):
                 self.d.find_elements(*self.ITEMS)[0].find_element(By.CSS_SELECTOR, 'button').click()
-                try:
-                    WebDriverWait(self.d, effect_timeout).until(lambda d: len(d.find_elements(*self.ITEMS)) < n0)
-                    left = len(self.d.find_elements(*self.ITEMS))
+                if self._wait_rows_below(n0, 4):
                     break
-                except TimeoutException:
-                    left = len(self.d.find_elements(*self.ITEMS))
-                    continue
-            if left is None or left >= n0:
-                raise AssertionError('移除 [%s] 点了 %d 次都没生效：期望行数小于 %d，实际 %d' % (name, attempts, n0, left))
+            if not self._wait_rows_below(n0, 0):
+                self.d.execute_script('arguments[0].click()',
+                                      self.d.find_elements(*self.ITEMS)[0].find_element(By.CSS_SELECTOR, 'button'))
+                if self._wait_rows_below(n0, effect_timeout):
+                    print('CLICKFALLBACK[cart remove %s] 真实点击 %d 次无副作用，改用 DOM click' % (name, attempts))
+                else:
+                    raise AssertionError('移除 [%s] 真实点击 %d 次 + DOM click 1 次都没生效：期望行数小于 %d，实际 %d'
+                                         % (name, attempts, n0, len(self.d.find_elements(*self.ITEMS))))
             removed.append(name)
+
+    def _wait_rows_below(self, n0, timeout):
+        '''等购物车行数小于 n0；timeout=0 时只判当前状态。'''
+        if timeout == 0:
+            return len(self.d.find_elements(*self.ITEMS)) < n0
+        try:
+            WebDriverWait(self.d, timeout).until(lambda d: len(d.find_elements(*self.ITEMS)) < n0)
+            return True
+        except TimeoutException:
+            return False
 
     def continue_shopping(self):
         WebDriverWait(self.d, TIMEOUT).until(EC.element_to_be_clickable(self.CONTINUE)).click()
