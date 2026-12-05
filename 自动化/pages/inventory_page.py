@@ -54,7 +54,7 @@ class InventoryPage:
                 WebDriverWait(self.d, TIMEOUT).until(EC.visibility_of_element_located(self.LOGOUT))
             WebDriverWait(self.d, TIMEOUT).until(EC.element_to_be_clickable(self.LOGOUT)).click()
             try:
-                WebDriverWait(self.d, 5).until(lambda d: d.current_url.rstrip('/') == self.base_url)
+                WebDriverWait(self.d, 20).until(lambda d: d.current_url.rstrip('/') == self.base_url)
                 return self
             except TimeoutException:
                 continue

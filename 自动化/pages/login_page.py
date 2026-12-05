@@ -41,20 +41,21 @@ class LoginPage:
                 el.send_keys(value)
         return self
 
-    def submit(self, attempts=3):
+    def submit(self, attempts=2, effect_timeout=40):
         '''点登录，并验证这一次点击真的生效了。
 
-        CI 首轮实测（run 47466517072）：元素已 displayed+enabled、React 还没水合完成时，
-        click 会成为空操作——表单原样停着，既不报错也不跳转。所以这里不假设「点一次必生效」：
-        点完等效果（出现错误节点 或 离开登录页），没效果就再点，最多 attempts 次。
+        CI 上观测到两种「点了没反应」：①React 水合未完成时 click 是空操作（run 47466517072，008）；
+        ②performance_glitch_user 主线程被卡住，副作用要 5s 以上才可见（run 47467759200，008 的重复点击把页面点成空白）。
+        所以：点一次 → 等 40s 看有没有副作用（错误节点 / 离开登录页）→ 没有才补点一次。
+        不做「每 5s 连点三次」——那对慢账号是二次提交。
         '''
         last_url = ''
-        for _ in range(attempts):
+        for i in range(attempts):
             WebDriverWait(self.d, TIMEOUT).until(EC.element_to_be_clickable(self.BTN)).click()
             last_url = self.d.current_url
-            if _wait_effect(self.d, 5, lambda d: bool(d.find_elements(*self.ERROR)) or '/inventory.html' in d.current_url):
+            if _wait_effect(self.d, effect_timeout, lambda d: bool(d.find_elements(*self.ERROR)) or '/inventory.html' in d.current_url):
                 return self
-        raise AssertionError('登录按钮点击 %d 次均未生效（无错误提示且未跳转），最后 URL=%s' % (attempts, last_url))
+        raise AssertionError('登录按钮点击 %d 次均未生效（等 %ds 无错误提示且未跳转），最后 URL=%s' % (attempts, effect_timeout, last_url))
 
     def login(self, user, pwd):
         return self.fill(user, pwd).submit()
