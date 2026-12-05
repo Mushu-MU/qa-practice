@@ -44,6 +44,8 @@ def driver(request):
     opts.add_argument('--disable-gpu')
     opts.add_argument('--no-sandbox')
     opts.add_argument('--lang=zh-CN')
+    # 浏览器控制台日志：CI 上排「点了没反应」时要能看到 JS 报错，否则只能猜
+    opts.set_capability('goog:loggingPrefs', {'browser': 'ALL'})
     path = _chromedriver()
     d = webdriver.Chrome(service=Service(path), options=opts) if path else webdriver.Chrome(options=opts)
     d.set_window_size(1426, 900)

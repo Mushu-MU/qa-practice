@@ -16,6 +16,20 @@ PWD = 'secret_sauce'
 LOCKED = 'Epic sadface: Sorry, this user has been locked out.'
 MISMATCH = 'Epic sadface: Username and password do not match any user in this service'
 
+def diag(driver, tag):
+    '''CI 上排查「点击无效」用：打印 readyState、DOM 规模、错误节点数与浏览器控制台日志。'''
+    try:
+        ready = driver.execute_script('return document.readyState')
+        html_len = driver.execute_script('return document.body.innerHTML.length')
+        err_nodes = driver.execute_script('return document.querySelectorAll("[data-test=error]").length')
+    except Exception as exc:  # noqa: BLE001
+        ready, html_len, err_nodes = 'ERR:%s' % exc, -1, -1
+    try:
+        logs = [e['message'][:160] for e in driver.get_log('browser')][-3:]
+    except Exception as exc:  # noqa: BLE001
+        logs = ['no-log:%s' % exc]
+    print('DIAG[%s] url=%s ready=%s errNodes=%d htmlLen=%d logs=%s' % (tag, driver.current_url, ready, err_nodes, html_len, logs))
+
 
 def open_login(driver, base_url):
     return LoginPage(driver, base_url).open()
@@ -86,7 +100,15 @@ def test_008_all_demo_accounts_share_one_password(driver, base_url):
     seen = []
     for acc in accounts:
         driver.delete_all_cookies()
-        page = open_login(driver, base_url).login(acc, PWD)
+        page = open_login(driver, base_url)
+        page.fill(acc, PWD)
+        try:
+            page.submit()
+            if acc == 'locked_out_user':
+                diag(driver, acc)
+        except AssertionError:
+            diag(driver, acc + '-submit-failed')
+            raise
         if acc == 'locked_out_user':
             seen.append((acc, page.error_text(), driver.current_url))
             assert page.error_text() == LOCKED, 'locked_out_user 提示 实际 [%s]' % page.error_text()
