@@ -147,7 +147,7 @@ CLICKDEBUG[...] js_click=works
 
 处置（不碰判据，只碰「怎么点」）：`_click_row_button()` 与 `CartPage.remove_all()` 改成「真实点击优先（2 次，每次等 4s 副作用）→ 仍无副作用则 DOM click」，回退时打印 `CLICKFALLBACK[...]`，CI 日志里可以直接数有几处回退；断言、期望、门禁一条没改。
 
-复验：`run-o` 本机两轮 3 failed / 25 passed，逐条一致（`compare-o.json`，435.90 / 434.39s）；CI 两次绿（47490052867 1:56、47490893863 1:49），两次都**没有**出现 `CLICKFALLBACK`，说明回退层是兜底而不是常态。
+复验：`run-o` 本机两轮 3 failed / 25 passed，逐条一致（`compare-o.json`，435.90 / 434.39s）；CI 三次绿：47490052867（1:56）与 47490893863（1:49）没有出现 `CLICKFALLBACK`；47491715231（7:51）是慢轮，日志里出现 3 条 `CLICKFALLBACK`（Backpack / Bike Light / Bolt T-Shirt）而判定仍是 3 failed / 25 passed——回退触发时日志可见、断言不变，这才算证明兜底层真的能用。
 
 ### 另一次 CI 假失败：logout 点在动画中间（run 47478192753）
 
