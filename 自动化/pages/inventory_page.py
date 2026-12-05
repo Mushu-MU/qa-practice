@@ -2,6 +2,7 @@
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
+from selenium.common.exceptions import TimeoutException
 
 TIMEOUT = 20
 
@@ -40,8 +41,25 @@ class InventoryPage:
         r = self.d.find_element(*self.CART_LINK).rect
         return {'x': r['x'], 'y': r['y'], 'w': r['width'], 'h': r['height']}
 
-    def logout(self):
-        self.d.find_element(*self.MENU).click()
-        WebDriverWait(self.d, TIMEOUT).until(EC.element_to_be_clickable(self.LOGOUT)).click()
-        WebDriverWait(self.d, TIMEOUT).until(lambda d: d.current_url.rstrip('/') == self.base_url)
-        return self
+    def logout(self, attempts=3):
+        '''退出登录，并验证真的回到了登录页。
+
+        CI 首轮实测（run 47466517072）：菜单按钮点下去、侧边栏开出来，Logout 的点击却可能在水合前
+        被丢弃——URL 一直停在 /inventory.html。所以点完要验效果，没效果重试；侧边栏已开时不再点菜单
+        （再点一次是收起，会把 Logout 藏起来）。
+        '''
+        for _ in range(attempts):
+            if not self._sidebar_open():
+                self.d.find_element(*self.MENU).click()
+                WebDriverWait(self.d, TIMEOUT).until(EC.visibility_of_element_located(self.LOGOUT))
+            WebDriverWait(self.d, TIMEOUT).until(EC.element_to_be_clickable(self.LOGOUT)).click()
+            try:
+                WebDriverWait(self.d, 5).until(lambda d: d.current_url.rstrip('/') == self.base_url)
+                return self
+            except TimeoutException:
+                continue
+        raise AssertionError('连续 %d 次退出登录都没回到登录页，当前 URL=%s' % (attempts, self.d.current_url))
+
+    def _sidebar_open(self):
+        els = self.d.find_elements(*self.LOGOUT)
+        return bool(els) and els[0].is_displayed()

@@ -175,6 +175,12 @@
 - 最近一次成功运行：https://github.com/Mushu-MU/qa-practice/actions/runs/47318641061 （`success`）
 - 门禁口径：只允许已登记缺陷失败——`test_010_invalid_enum`（DEF-API-01）与 `test_012_error_body_leaks_exception`（DEF-API-02）。出现其它失败会红；这两条哪天不再失败也会红，提醒回来更新缺陷报告与名单。不做自动重试掩盖。
 
+### UI 自动化（`ui-test.yml`）
+
+- 跑 `python -m pytest 自动化/ --junitxml=证据/ui-pytest.xml`（headless chrome），失败截图随 `ui-junit-report` / `ui-failure-screenshots` 两个 artifact 上传；`自动化/gate.py` 解析 junit 做门禁。
+- 门禁口径：只允许 `test_010_visual_user_layout_matches_standard`（SW-LOGIN-010，环境预设缺陷）与 `test_011_back_after_logout_shows_no_error`（SW-LOGIN-011，路由守卫兜底文案）两条已登记失败；出现其它失败会红，这两条不再失败也会红。
+- 一次真实的红：首轮 run 47466517072 是红的，`tests=12 failed=3`——008/010 是「点击落在 React 水合之前」的空操作（截图可见表单没提交、侧边栏没关），011 才是真失败。处置是给 `submit()` / `logout()` 加「点击→验副作用→没效果重试」，不是给断言加重试；复跑 c/d 两轮 10 passed / 2 failed 且逐条一致（见 `自动化/手工vs自动.md` 与 `证据/W5D1/compare-cd.json`）。
+
 ## 证据铁律
 
 证据目录只追加，不覆盖，不手改。目录按轮次分：`证据/W3D1/`（手写 requests 脚本轮）、`证据/W3D2/`（pytest 轮）；两套脚本都用 `--outdir` 指定输出目录，换一轮就换目录，永不与上一轮同名覆盖。文件名相同不代表可以覆盖——覆盖一次，证据链就断一次。

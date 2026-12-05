@@ -1,0 +1,119 @@
+{
+  "purpose": "W5·D1 修 flake 后的两遍运行逐条对照（点击-验证-重试版 Page Object）",
+  "code_note": "pages/login_page.py submit() 与 pages/inventory_page.py logout() 改为点击后验证副作用、无效果重试（≤3 次，无 sleep）",
+  "runs": {
+    "c": {
+      "junit": "证据/W5D1/run-c.xml",
+      "total_s": 73.4,
+      "passed": 10,
+      "failed": 2
+    },
+    "d": {
+      "junit": "证据/W5D1/run-d.xml",
+      "total_s": 70.55,
+      "passed": 10,
+      "failed": 2
+    }
+  },
+  "verdicts_identical": true,
+  "flaky": 0,
+  "cases": [
+    {
+      "case_id": "SW-LOGIN-001",
+      "test": "自动化.tests.test_login",
+      "verdict_c": "passed",
+      "verdict_d": "passed",
+      "identical": true,
+      "failure_c": null
+    },
+    {
+      "case_id": "SW-LOGIN-002",
+      "test": "自动化.tests.test_login",
+      "verdict_c": "passed",
+      "verdict_d": "passed",
+      "identical": true,
+      "failure_c": null
+    },
+    {
+      "case_id": "SW-LOGIN-003",
+      "test": "自动化.tests.test_login",
+      "verdict_c": "passed",
+      "verdict_d": "passed",
+      "identical": true,
+      "failure_c": null
+    },
+    {
+      "case_id": "SW-LOGIN-004",
+      "test": "自动化.tests.test_login",
+      "verdict_c": "passed",
+      "verdict_d": "passed",
+      "identical": true,
+      "failure_c": null
+    },
+    {
+      "case_id": "SW-LOGIN-005",
+      "test": "自动化.tests.test_login",
+      "verdict_c": "passed",
+      "verdict_d": "passed",
+      "identical": true,
+      "failure_c": null
+    },
+    {
+      "case_id": "SW-LOGIN-006",
+      "test": "自动化.tests.test_login",
+      "verdict_c": "passed",
+      "verdict_d": "passed",
+      "identical": true,
+      "failure_c": null
+    },
+    {
+      "case_id": "SW-LOGIN-007",
+      "test": "自动化.tests.test_login",
+      "verdict_c": "passed",
+      "verdict_d": "passed",
+      "identical": true,
+      "failure_c": null
+    },
+    {
+      "case_id": "SW-LOGIN-008",
+      "test": "自动化.tests.test_login",
+      "verdict_c": "passed",
+      "verdict_d": "passed",
+      "identical": true,
+      "failure_c": null
+    },
+    {
+      "case_id": "SW-LOGIN-009",
+      "test": "自动化.tests.test_login",
+      "verdict_c": "passed",
+      "verdict_d": "passed",
+      "identical": true,
+      "failure_c": null
+    },
+    {
+      "case_id": "SW-LOGIN-010",
+      "test": "自动化.tests.test_login",
+      "verdict_c": "failed",
+      "verdict_d": "failed",
+      "identical": true,
+      "failure_c": "AssertionError: 购物车图标 x 期望接近 standard 的 1329.0，实际 visual 的 1143.0（standard={'x': 1329, 'y': 10, 'w': 40, 'h': 40} visual"
+    },
+    {
+      "case_id": "SW-LOGIN-011",
+      "test": "自动化.tests.test_login",
+      "verdict_c": "failed",
+      "verdict_d": "failed",
+      "identical": true,
+      "failure_c": "AssertionError: 后退后不应出现红色报错，实际出现 [Epic sadface: You can only access '/inventory.html' when you are logged in.]&#10;asser"
+    },
+    {
+      "case_id": "SW-LOGIN-012",
+      "test": "自动化.tests.test_login",
+      "verdict_c": "passed",
+      "verdict_d": "passed",
+      "identical": true,
+      "failure_c": null
+    }
+  ],
+  "note": "a/b 两轮是修复前的产物（本机 10/2 一致）；CI 首轮 3 failed 的 008/010 属点击与水合竞态，见 自动化/手工vs自动.md"
+}

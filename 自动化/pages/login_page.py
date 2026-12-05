@@ -2,8 +2,18 @@
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
+from selenium.common.exceptions import TimeoutException
 
 TIMEOUT = 20
+
+
+def _wait_effect(driver, timeout, predicate):
+    '''等副作用出现；超时不算失败，返回 False 交给调用方决定重试。'''
+    try:
+        WebDriverWait(driver, timeout).until(predicate)
+        return True
+    except TimeoutException:
+        return False
 
 
 class LoginPage:
@@ -31,9 +41,20 @@ class LoginPage:
                 el.send_keys(value)
         return self
 
-    def submit(self):
-        WebDriverWait(self.d, TIMEOUT).until(EC.element_to_be_clickable(self.BTN)).click()
-        return self
+    def submit(self, attempts=3):
+        '''点登录，并验证这一次点击真的生效了。
+
+        CI 首轮实测（run 47466517072）：元素已 displayed+enabled、React 还没水合完成时，
+        click 会成为空操作——表单原样停着，既不报错也不跳转。所以这里不假设「点一次必生效」：
+        点完等效果（出现错误节点 或 离开登录页），没效果就再点，最多 attempts 次。
+        '''
+        last_url = ''
+        for _ in range(attempts):
+            WebDriverWait(self.d, TIMEOUT).until(EC.element_to_be_clickable(self.BTN)).click()
+            last_url = self.d.current_url
+            if _wait_effect(self.d, 5, lambda d: bool(d.find_elements(*self.ERROR)) or '/inventory.html' in d.current_url):
+                return self
+        raise AssertionError('登录按钮点击 %d 次均未生效（无错误提示且未跳转），最后 URL=%s' % (attempts, last_url))
 
     def login(self, user, pwd):
         return self.fill(user, pwd).submit()

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="0" tests="12" time="70.553" timestamp="2026-12-05T10:23:08.491014+08:00" hostname="MuShu"><testcase classname="自动化.tests.test_login" name="test_001_standard_user_can_login" time="6.765" /><testcase classname="自动化.tests.test_login" name="test_002_locked_out_user_is_rejected" time="4.336" /><testcase classname="自动化.tests.test_login" name="test_003_empty_username" time="4.295" /><testcase classname="自动化.tests.test_login" name="test_004_empty_password" time="4.261" /><testcase classname="自动化.tests.test_login" name="test_005_wrong_password" time="4.392" /><testcase classname="自动化.tests.test_login" name="test_006_username_with_spaces_not_trimmed" time="4.334" /><testcase classname="自动化.tests.test_login" name="test_007_password_is_case_sensitive" time="4.279" /><testcase classname="自动化.tests.test_login" name="test_008_all_demo_accounts_share_one_password" time="10.720" /><testcase classname="自动化.tests.test_login" name="test_009_performance_glitch_user_timing" time="11.672" /><testcase classname="自动化.tests.test_login" name="test_010_visual_user_layout_matches_standard" time="5.145"><failure message="AssertionError: 购物车图标 x 期望接近 standard 的 1329.0，实际 visual 的 1143.0（standard={'x': 1329, 'y': 10, 'w': 40, 'h': 40} visual={'x': 1142.980712890625, 'y': 38.980690002441406, 'w': 40, 'h': 40}）&#10;assert 186.019287109375 &lt;= 5&#10; +  where 186.019287109375 = abs((1329 - 1142.980712890625))">driver = &lt;selenium.webdriver.chrome.webdriver.WebDriver (session="5de31f5b80ef06f5320a7da143ec827c")&gt;
+base_url = 'https://www.saucedemo.com'
+
+    def test_010_visual_user_layout_matches_standard(driver, base_url):
+        '''SW-LOGIN-010 visual_user 的登录页与商品页布局应与 standard_user 一致'''
+        open_login(driver, base_url).login('standard_user', PWD)
+        std = InventoryPage(driver, base_url).wait_loaded().cart_rect()
+        InventoryPage(driver, base_url).logout()
+        open_login(driver, base_url).login('visual_user', PWD)
+        vis = InventoryPage(driver, base_url).wait_loaded().cart_rect()
+        print('SW-LOGIN-010 standard=%s visual=%s' % (std, vis))
+        for k in ('x', 'y', 'w', 'h'):
+&gt;           assert abs(std[k] - vis[k]) &lt;= 5, '购物车图标 %s 期望接近 standard 的 %.1f，实际 visual 的 %.1f（standard=%s visual=%s）' % (k, std[k], vis[k], std, vis)
+E           AssertionError: 购物车图标 x 期望接近 standard 的 1329.0，实际 visual 的 1143.0（standard={'x': 1329, 'y': 10, 'w': 40, 'h': 40} visual={'x': 1142.980712890625, 'y': 38.980690002441406, 'w': 40, 'h': 40}）
+E           assert 186.019287109375 &lt;= 5
+E            +  where 186.019287109375 = abs((1329 - 1142.980712890625))
+
+自动化\tests\test_login.py:125: AssertionError</failure></testcase><testcase classname="自动化.tests.test_login" name="test_011_back_after_logout_shows_no_error" time="5.321"><failure message="AssertionError: 后退后不应出现红色报错，实际出现 [Epic sadface: You can only access '/inventory.html' when you are logged in.]&#10;assert not True&#10; +  where True = error_displayed()&#10; +    where error_displayed = &lt;pages.login_page.LoginPage object at 0x0000025FDFC4FFD0&gt;.error_displayed">driver = &lt;selenium.webdriver.chrome.webdriver.WebDriver (session="702d781516433c0aa19d6a999371a0e3")&gt;
+base_url = 'https://www.saucedemo.com'
+
+    def test_011_back_after_logout_shows_no_error(driver, base_url):
+        '''SW-LOGIN-011 登出后按浏览器后退键不应回到商品页'''
+        open_login(driver, base_url).login('standard_user', PWD)
+        InventoryPage(driver, base_url).wait_loaded().logout()
+        driver.back()
+        page = LoginPage(driver, base_url)
+        WebDriverWait(driver, 20).until(lambda d: d.current_url.rstrip('/') == base_url)
+        assert '/inventory.html' not in driver.current_url, '后退后不得回到商品页，实际 %s' % driver.current_url
+&gt;       assert not page.error_displayed(), '后退后不应出现红色报错，实际出现 [%s]' % page.error_text()
+E       AssertionError: 后退后不应出现红色报错，实际出现 [Epic sadface: You can only access '/inventory.html' when you are logged in.]
+E       assert not True
+E        +  where True = error_displayed()
+E        +    where error_displayed = &lt;pages.login_page.LoginPage object at 0x0000025FDFC4FFD0&gt;.error_displayed
+
+自动化\tests\test_login.py:136: AssertionError</failure></testcase><testcase classname="自动化.tests.test_login" name="test_012_direct_access_when_logged_in" time="4.641" /></testsuite></testsuites>
