@@ -69,7 +69,7 @@
 
 ## W5·D2：SW-CART 12 条（2026.12.05）
 
-被测：https://www.saucedemo.com/inventory.html 与 /cart.html；手工结果来自 D:/qa-practice/执行记录-saucedemo商品与购物车.md（W2·D2，2026.12.03）；自动化在 自动化/tests/test_cart.py，证据 证据/W5D2/run-k/1.xml ~ 3.xml（三轮逐条一致，见 证据/W5D2/compare-k.json）。
+被测：https://www.saucedemo.com/inventory.html 与 /cart.html；手工结果来自 D:/qa-practice/执行记录-saucedemo商品与购物车.md（W2·D2，2026.12.03）；自动化在 自动化/tests/test_cart.py，稳定性证据见本文件最后一节（最终版 `run-o` 两轮 + CI 两次，`compare-o.json`）。
 
 | 用例编号 | 手工结果 | 自动化结果 | 是否一致 | 自动化的判据（与手工的对应关系） |
 | --- | --- | --- | --- | --- |
@@ -99,15 +99,14 @@
 
 断言没有为变绿而改：`assert same_profile == 0` 保留原预期（0），失败信息写明「与手工一致：cart-contents 仍在 localStorage」。该条已登记进 自动化/gate.py 的 KNOWN 并附用例编号与理由。
 
-## 稳定性：三轮逐条一致（W5·D2）
+## 稳定性：本机两轮 + CI 两次，逐条一致（W5·D2）
 
 | 轮次 | junit | tests | failed | 墙钟 |
 | --- | --- | --- | --- | --- |
-| 1 | 证据/W5D2/run-n/1.xml | 28 | 3 | 435.80s |
-| 2 | 证据/W5D2/run-n/2.xml | 28 | 3 | 432.39s |
-| 3 | 证据/W5D2/run-n/3.xml | 28 | 3 | 434.47s |
+| 1 | 证据/W5D2/run-o/1.xml | 28 | 3 | 435.90s |
+| 2 | 证据/W5D2/run-o/2.xml | 28 | 3 | 434.39s |
 
-28 个 test = 登录 12 + 购物车 16（007 参数化 5 个账号）。三轮 failed 集合完全相同，`verdicts_identical=true`（证据/W5D2/compare-n.json）：SW-LOGIN-010、SW-LOGIN-011、SW-CART-010。判定只看 verdict，不看墙钟——三轮差 3.4s 属机器负载（比 run-m 慢约 30s，是新增的「等图片加载完」成本）。
+28 个 test = 登录 12 + 购物车 16（007 参数化 5 个账号）。两轮 failed 集合完全相同，`verdicts_identical=true`（证据/W5D2/compare-o.json）：SW-LOGIN-010、SW-LOGIN-011、SW-CART-010。判定只看 verdict，不看墙钟——两轮差 1.5s 属机器负载（比 run-m 慢约 30s，是新增的「等图片加载完」成本）。第三轮稳定性证据不在本机，在 CI：两次独立运行 47490052867（1:56）、47490893863（1:49）都是 3 failed / 25 passed，门禁通过。
 
 ### 一次 CI 假失败：点击被丢弃（run 47481275065）
 
@@ -128,7 +127,27 @@
 
 第二轮处置（只影响「怎么点」，不改判据）：`InventoryPage.wait_images_loaded()` 在 `wait_loaded()` 里等 6 张图 `complete && naturalWidth>0`；`_click_row_button()` 每次点击前 `scrollIntoView({block:'center'})` 并等该按钮 rect 连续两次采样不变（`_settle_rect`）。
 
-复验：`run-n` 三轮 3 failed / 25 passed，逐条一致（`compare-n.json`，435.80 / 432.39 / 434.47s）；`run-k`（未校验点击副作用）与 `run-m`（已校验、未等布局）都保留为过程证据，不覆盖。
+复验：`run-n` 三轮 3 failed / 25 passed，逐条一致（`compare-n.json`，435.80 / 432.39 / 434.47s）。
+
+### 第三次「假失败」：CI 上真实鼠标/键盘输入被吞（run 47488526576 / 47488984545 / 47489507300）
+
+`run-n` 的代码推到 CI 后仍红了：`10 failed, 18 passed in 399.17s`，其中 007 的五个账号全挂、008/009/012 也挂，报错都是「点 Add to cart 3 次都没生效」。本机同一份代码两轮全过，说明不是断言问题，是「点不动」。
+
+为了不再靠猜，我在失败路径里打现场（诊断提交 154f11c / 11f1e9a / 1bb1cb8，事后已删）：
+
+```
+CLICKDEBUG[Sauce Labs Backpack] last='Add to cart' selenium=4.9.0 chrome=158.0.8127.88 dpr=1
+  info={'rect': [485.5, 339, 160, 34], 'center': [565.5, 356], 'innerH': 757, 'scrollY': 0,
+        'hit': 'BUTTON.btn btn_primary btn_small btn_inventory ', 'ready': 'complete'}
+CLICKDEBUG[...] enter_key=noeffect
+CLICKDEBUG[...] js_click=works
+```
+
+读法：按钮完整在视口里（innerH=757，按钮 y 339~373），`elementFromPoint` 在按钮中心命中的就是这颗 BUTTON（没有遮挡），DPR=1；但 WebDriver 的 element click 无效、ActionChains 的 move+click 无效、聚焦后按 ENTER 也无效，只有 `execute_script('arguments[0].click()')` 一次就生效。结论：那一轮 CI 上真实输入事件（鼠标与键盘）被吞掉了，DOM 派发的 click 正常——不是我们的定位或断言的问题，也不是 React 水合问题（水合没完成时 JS click 也不会生效）。
+
+处置（不碰判据，只碰「怎么点」）：`_click_row_button()` 与 `CartPage.remove_all()` 改成「真实点击优先（2 次，每次等 4s 副作用）→ 仍无副作用则 DOM click」，回退时打印 `CLICKFALLBACK[...]`，CI 日志里可以直接数有几处回退；断言、期望、门禁一条没改。
+
+复验：`run-o` 本机两轮 3 failed / 25 passed，逐条一致（`compare-o.json`，435.90 / 434.39s）；CI 两次绿（47490052867 1:56、47490893863 1:49），两次都**没有**出现 `CLICKFALLBACK`，说明回退层是兜底而不是常态。
 
 ### 另一次 CI 假失败：logout 点在动画中间（run 47478192753）
 
