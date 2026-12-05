@@ -103,11 +103,11 @@
 
 | 轮次 | junit | tests | failed | 墙钟 |
 | --- | --- | --- | --- | --- |
-| 1 | 证据/W5D2/run-m/1.xml | 28 | 3 | 404.39s |
-| 2 | 证据/W5D2/run-m/2.xml | 28 | 3 | 405.50s |
-| 3 | 证据/W5D2/run-m/3.xml | 28 | 3 | 405.06s |
+| 1 | 证据/W5D2/run-n/1.xml | 28 | 3 | 435.80s |
+| 2 | 证据/W5D2/run-n/2.xml | 28 | 3 | 432.39s |
+| 3 | 证据/W5D2/run-n/3.xml | 28 | 3 | 434.47s |
 
-28 个 test = 登录 12 + 购物车 16（007 参数化 5 个账号）。三轮 failed 集合完全相同，`verdicts_identical=true`（证据/W5D2/compare-m.json）：SW-LOGIN-010、SW-LOGIN-011、SW-CART-010。判定只看 verdict，不看墙钟——三轮差 1.1s 属机器负载。
+28 个 test = 登录 12 + 购物车 16（007 参数化 5 个账号）。三轮 failed 集合完全相同，`verdicts_identical=true`（证据/W5D2/compare-n.json）：SW-LOGIN-010、SW-LOGIN-011、SW-CART-010。判定只看 verdict，不看墙钟——三轮差 3.4s 属机器负载（比 run-m 慢约 30s，是新增的「等图片加载完」成本）。
 
 ### 一次 CI 假失败：点击被丢弃（run 47481275065）
 
@@ -122,7 +122,13 @@
 - `InventoryPage._click_row_button(name, want, attempts=3, effect_timeout=15)`：点完等该行按钮文案真的变成 Remove（加购）或 Add to cart（移除），没变再点；失败信息写清点了几次、每次等多久、最后文案是什么。
 - `CartPage.remove_all()`：每次点完等购物车行数真的减少，没减少再点，仍不减少才报错并给出期望/实际行数。
 
-复验：`run-m` 三轮 3 failed / 25 passed，逐条一致（`compare-m.json`）；`run-k` 保留为「修复前」的证据，不覆盖。
+但这一版（commit 9496325）在 CI 上只绿了一次（run 47484458199，68.40s），下一次同代码的运行又红了（run 47484639972，206.02s）：007 的 error_user / performance_glitch_user / visual_user 三条全部「点 3 次都没生效」，而 standard_user / problem_user 通过——说明不是账号问题，是这台 runner 那一轮特别慢。
+
+第二轮定位：失败截图里图片都已加载、页面完全正常，按钮还是 Add to cart。区别在时间——Selenium 的点击是「滚动到可见 → 取坐标 → 派发点击」三步，卡片里的商品图还在下载时卡片更矮，图片撑开会让布局重排，坐标就落空了；点击打空不会抛异常，只会静默无效。本机图片快，撞不上。
+
+第二轮处置（只影响「怎么点」，不改判据）：`InventoryPage.wait_images_loaded()` 在 `wait_loaded()` 里等 6 张图 `complete && naturalWidth>0`；`_click_row_button()` 每次点击前 `scrollIntoView({block:'center'})` 并等该按钮 rect 连续两次采样不变（`_settle_rect`）。
+
+复验：`run-n` 三轮 3 failed / 25 passed，逐条一致（`compare-n.json`，435.80 / 432.39 / 434.47s）；`run-k`（未校验点击副作用）与 `run-m`（已校验、未等布局）都保留为过程证据，不覆盖。
 
 ### 另一次 CI 假失败：logout 点在动画中间（run 47478192753）
 

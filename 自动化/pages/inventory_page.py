@@ -31,6 +31,19 @@ class InventoryPage:
     def wait_loaded(self):
         WebDriverWait(self.d, TIMEOUT).until(lambda d: '/inventory.html' in d.current_url)
         WebDriverWait(self.d, TIMEOUT).until(EC.presence_of_element_located(self.ITEMS))
+        self.wait_images_loaded()
+        return self
+
+    def wait_images_loaded(self, timeout=TIMEOUT):
+        '''等 6 张商品图真的加载完（complete 且 naturalWidth>0）。
+
+        CI 实测（run 47484639972）：图片没加载完时卡片更矮，Selenium「滚动到可见 → 取坐标 → 派发点击」
+        之间页面因图片撑开而重排，点击落到空白处、静默丢失——页面看起来完全正常，按钮却一直是 Add to cart。
+        本机图片快，几乎撞不上；CI 慢，一撞就是 3 次重试全空。所以点之前先等布局稳定。
+        '''
+        WebDriverWait(self.d, timeout).until(lambda d: all(
+            d.execute_script('return arguments[0].complete && arguments[0].naturalWidth > 0', img)
+            for img in d.find_elements(By.CSS_SELECTOR, '[data-test=inventory-item] img')))
         return self
 
     def item_count(self):
@@ -71,6 +84,24 @@ class InventoryPage:
             except TimeoutException:
                 continue
         raise AssertionError('连续 %d 次退出登录都没回到登录页，当前 URL=%s' % (attempts, self.d.current_url))
+
+    def _settle_rect(self, element, timeout=6):
+        '''等元素 rect 连续两次采样一致（图片撑开/动画结束），避免点在移动中的元素上。'''
+        state = {'last': None, 'same': 0}
+
+        def settled(d):
+            r = element.rect
+            if r == state['last']:
+                state['same'] += 1
+            else:
+                state['same'] = 0
+            state['last'] = r
+            return state['same'] >= 2
+
+        try:
+            WebDriverWait(self.d, timeout, poll_frequency=0.1).until(settled)
+        except TimeoutException:
+            pass
 
     def _wait_settled(self, locator, timeout=6):
         '''等元素 rect 连续两次采样一致（滑入动画结束），避免点在移动中的元素上。'''
@@ -128,7 +159,10 @@ class InventoryPage:
         '''
         last = None
         for i in range(attempts):
-            self._item_row(name).find_element(By.CSS_SELECTOR, 'button').click()
+            btn = self._item_row(name).find_element(By.CSS_SELECTOR, 'button')
+            self.d.execute_script("arguments[0].scrollIntoView({block: 'center'})", btn)
+            self._settle_rect(btn)
+            btn.click()
             try:
                 WebDriverWait(self.d, effect_timeout).until(lambda d: self._row_button_text(name) == want)
                 return self
