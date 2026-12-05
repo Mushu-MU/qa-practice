@@ -1,6 +1,7 @@
 {
   "purpose": "W5·D1 最终版（008 改为每账号一次干净会话）两遍运行逐条对照",
   "code_note": "conftest 增加 driver_factory；test_008 每个账号 new driver；submit() 点击后等 40s 再补点一次；logout() 等 20s",
+  "code_commit": "d6c9d6d（g/h 两轮由这份代码产生；7e05e09 只改文档，未动测试代码）",
   "runs": {
     "g": {
       "junit": "证据/W5D1/run-g.xml",

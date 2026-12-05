@@ -17,7 +17,8 @@ def _wait_effect(driver, timeout, predicate):
 
 
 class LoginPage:
-    '''登录页 Page Object。定位全部用 data-test 属性，不依赖文案与 XPath。'''
+    '''登录页 Page Object。站点给了 data-test 的一律用 data-test，不依赖文案与 XPath；
+    极少数元素站内没有 data-test（如侧边栏菜单按钮），退回固定 ID，并在 inventory_page.py 里注明。'''
 
     USER = (By.CSS_SELECTOR, '[data-test=username]')
     PWD = (By.CSS_SELECTOR, '[data-test=password]')

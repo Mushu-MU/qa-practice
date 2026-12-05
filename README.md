@@ -49,7 +49,7 @@
 | `执行记录-性能.md` | W4 执行记录：D1 三档并发 + --delay-ms 50 对照组、D2 拐点搜索（1/5/10/20/30 各两轮）与 15 分钟长稳、噪声底与局限 |
 | `结果/` | 压测证据：`w4d1-{10,50,100,d50}.jtl.gz`（解压后与原始 .jtl 字节一致）+ `report-*/statistics.json` + `汇总.json` + D2 的 `汇总-全量.json`、`长稳-采样.csv`、`长稳-窗口统计.csv`、`CPU校准-采样.csv`、`CPU校准-窗口统计.csv`；原始 jtl 与 HTML 报告按 .gitignore 不入库，可用 -e -o 重建 |
 | `校验用例表.py` | 用例表自检：编号唯一、执行结果非空、截图引用与编号一一对应；截图按「文件数 / 去重后画面数」两个数报 |
-| `自动化/` | W5·D1 UI 自动化框架：`conftest.py`（--browser / --base-url、失败截图、driver 函数级隔离）、`pages/` 四个 Page Object（定位全部用 data-test）、`tests/test_login.py`（12 条 SW-LOGIN，docstring 第一行写用例编号）、`gate.py`（双向门禁） |
+| `自动化/` | W5·D1 UI 自动化框架：`conftest.py`（--browser / --base-url、失败截图、driver 函数级隔离）、`pages/` 四个 Page Object（定位优先 data-test；菜单按钮站内无 data-test，退回固定 ID 并在代码里注明）、`tests/test_login.py`（12 条 SW-LOGIN，docstring 第一行写用例编号）、`gate.py`（双向门禁） |
 | `自动化/手工vs自动.md` | 12 条手工结果 vs 自动化结果逐条对照（一致 12/12），含 SW-LOGIN-009 两种计时口径为何不同 |
 | `证据/W5D1/` | UI 自动化证据：`run-a.xml` / `run-b.xml`（两遍 junit，逐条判定相同）+ `compare.json`（逐例对照表） |
 
@@ -159,11 +159,11 @@
 
 - **W5·D1（2026.12.05）把 W2 的登录用例变成自动化框架**
   - 12 条 SW-LOGIN 逐条翻译成 pytest + Selenium：10 passed / 2 failed，失败的两条与手工完全一致（SW-LOGIN-010 visual_user 布局、SW-LOGIN-011 后退报错），不是自动化引入的假失败
-  - 两遍连跑（最终版）：`证据/W5D1/run-g.xml` 与 `run-h.xml`，12 条逐条判定完全相同（flaky 率 0/12），耗时 217.40s / 218.02s（008 要开 6 个浏览器会话，用真实步骤换稳定性）；首版 a/b 是 74.71s / 74.22s，但那版在 CI 上稳定出假失败
+  - 稳定性口径（不写「flaky 0/12」就完事）：本机 2 轮 `证据/W5D1/run-i.xml` / `run-j.xml` 逐条判定相同（0/12）；同一个用例集在 CI 上曾连续 5 红、每次多一条 008，根因是用例写法（同浏览器删 Cookie + 水合竞态），修复后 2 红 10 绿并连续 3 次绿。也就是说：flaky 的真实记录是「5 红 → 修复 → 稳定绿」，不是「0/12」一个数字
   - 008 的写法改过两次：首版在同一个浏览器里先登录、`delete_all_cookies()`、再登录下一个账号——CI 上稳定让 saucedemo 的登录表单整个消失（连续 5 次红，47466517072 → 47468628767）；改成 `driver_factory` 每个账号一次干净会话后，本地 g/h 两遍逐条一致、CI 转绿。排查过程与诊断输出见 `自动化/手工vs自动.md`「一次真实 flake」
   - 纪律：无 `time.sleep`，全部显式等待；断言用原生 `assert` 并带实际值与期望值；locked_out_user 断言完整文案
   - 手工 vs 自动一致性表 12 行全一致；唯一口径差异是 SW-LOGIN-009 的耗时——手工 CDP 量到「路径 1 秒切换、主线程再堵 5 秒」，自动化里 WebDriverWait 每 0.5s 取一次 current_url，这次远程调用被主线程阻塞，于是轮询感知的切换时间变成 5.085s（见 `自动化/手工vs自动.md`）
-  - CI：`.github/workflows/ui-test.yml`（headless chrome + junit + 失败截图 artifact），门禁只允许 010/011 两条已登记缺陷失败；最近一次绿 run：https://github.com/Mushu-MU/qa-practice/actions/runs/47470316587 （`tests=12 failed=2`，2:44）
+  - CI：`.github/workflows/ui-test.yml`（headless chrome + junit + 失败截图 artifact），门禁只允许 010/011 两条已登记缺陷失败；最近一次绿 run：https://github.com/Mushu-MU/qa-practice/actions/runs/47470713345 （`tests=12 failed=2`，2:04）
 
 ## 说明
 
@@ -174,7 +174,7 @@
 - 首次运行（提交 5149dd6）是**红的**：pytest 退出码 1，原因是 `test_010_invalid_enum` 与 `test_012_error_body_leaks_exception` 这两条已登记缺陷本来就是失败——真实结果，不是环境事故。
 - 处置：不加重试掩盖，改成双向门禁（提交 ad9b5e6）。同一个失败的集合被显式登记后，运行转绿。
 - 最近一次成功运行：https://github.com/Mushu-MU/qa-practice/actions/runs/47318641061 （`success`）
-- 门禁口径：只允许已登记缺陷失败——`test_010_invalid_enum`（DEF-API-01）与 `test_012_error_body_leaks_exception`（DEF-API-02）。出现其它失败会红；这两条哪天不再失败也会红，提醒回来更新缺陷报告与名单。不做自动重试掩盖。
+- 门禁口径：只允许已登记缺陷失败——`test_010_invalid_enum`（DEF-API-01）与 `test_012_error_body_leaks_exception`（DEF-API-02）。出现其它失败会红；这两条哪天不再失败也会红，提醒回来更新缺陷报告与名单。不去重试失败的断言来换绿。
 
 ### UI 自动化（`ui-test.yml`）
 
@@ -182,7 +182,7 @@
 - 门禁口径：只允许 `test_010_visual_user_layout_matches_standard`（SW-LOGIN-010，环境预设缺陷）与 `test_011_back_after_logout_shows_no_error`（SW-LOGIN-011，路由守卫兜底文案）两条已登记失败；出现其它失败会红，这两条不再失败也会红。
 - 一次真实的红（连续 5 次）：首轮 run 47466517072 是 `3 failed / 9 passed`，多出来的那条固定是 008；后续 47467480187、47467759200、47468360968、47468628767 同样红。010（visual 布局）与 011（后退报错）本来就该红，是已登记缺陷；008 是本机从没复现过的假失败。
 - 排查：先按「Selenium 认为可点、React 还没水合」给 `submit()` / `logout()` 加「点击→验副作用→没效果重试」——仍红，只是报错变成「点了 3 次都没生效」。加一次性诊断（`goog:loggingPrefs` + title/innerText/根节点数）才看到失败页里 `htmlLen` 从 3294 掉到 1508、登录表单整个消失，只剩页脚。
-- 根因与处置：用例在同一个浏览器里先登录 standard_user、`delete_all_cookies()`、再登录下一个账号，「登录视图卸载 + 删 Cookie」让 SPA 停在半渲染状态——本机时序能过、CI 必现。`conftest.py` 新增 `driver_factory`，008 改成每个账号一次干净会话（手工换账号本来也是重开浏览器）；重试仍只覆盖「点击是否生效」，断言不重试。
+- 根因与处置：用例在同一个浏览器里先登录 standard_user、`delete_all_cookies()`、再登录下一个账号，「登录视图卸载 + 删 Cookie」让 SPA 停在半渲染状态——本机时序能过、CI 必现。`conftest.py` 新增 `driver_factory`，008 改成每个账号一次干净会话（手工换账号本来也是重开浏览器）。重试的边界写在代码里：只重试「点击是否生效」这一层（`LoginPage.submit` 最多 2 次、`InventoryPage.logout` 最多 3 次，失败信息写明点了几次、每次等了多久），断言本身不重试、不接受模糊条件。
 - 转绿：run 47470316587（head d6c9d6d）`2 failed / 10 passed in 164.68s`，`gate.py` 判「仅剩已登记缺陷 SW-LOGIN-010 / SW-LOGIN-011 失败，门禁通过」。全过程与两轮对照（`证据/W5D1/compare-gh.json`）写在 `自动化/手工vs自动.md`。
 
 ## 证据铁律

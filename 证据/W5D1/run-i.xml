@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="0" tests="12" time="374.555" timestamp="2026-12-05T12:04:40.178624+08:00" hostname="MuShu"><testcase classname="自动化.tests.test_login" name="test_001_standard_user_can_login" time="6.895" /><testcase classname="自动化.tests.test_login" name="test_002_locked_out_user_is_rejected" time="7.816" /><testcase classname="自动化.tests.test_login" name="test_003_empty_username" time="5.142" /><testcase classname="自动化.tests.test_login" name="test_004_empty_password" time="4.524" /><testcase classname="自动化.tests.test_login" name="test_005_wrong_password" time="6.072" /><testcase classname="自动化.tests.test_login" name="test_006_username_with_spaces_not_trimmed" time="4.531" /><testcase classname="自动化.tests.test_login" name="test_007_password_is_case_sensitive" time="7.453" /><testcase classname="自动化.tests.test_login" name="test_008_all_demo_accounts_share_one_password" time="279.185" /><testcase classname="自动化.tests.test_login" name="test_009_performance_glitch_user_timing" time="12.822" /><testcase classname="自动化.tests.test_login" name="test_010_visual_user_layout_matches_standard" time="12.615"><failure message="AssertionError: 购物车图标 x 期望接近 standard 的 1329.0，实际 visual 的 1143.0（standard={'x': 1329, 'y': 10, 'w': 40, 'h': 40} visual={'x': 1142.980712890625, 'y': 38.980690002441406, 'w': 40, 'h': 40}）&#10;assert 186.019287109375 &lt;= 5&#10; +  where 186.019287109375 = abs((1329 - 1142.980712890625))">driver = &lt;selenium.webdriver.chrome.webdriver.WebDriver (session="331d03d28183b500ad41994534de2ec9")&gt;
+base_url = 'https://www.saucedemo.com'
+
+    def test_010_visual_user_layout_matches_standard(driver, base_url):
+        '''SW-LOGIN-010 visual_user 的登录页与商品页布局应与 standard_user 一致'''
+        open_login(driver, base_url).login('standard_user', PWD)
+        std = InventoryPage(driver, base_url).wait_loaded().cart_rect()
+        InventoryPage(driver, base_url).logout()
+        open_login(driver, base_url).login('visual_user', PWD)
+        vis = InventoryPage(driver, base_url).wait_loaded().cart_rect()
+        print('SW-LOGIN-010 standard=%s visual=%s' % (std, vis))
+        for k in ('x', 'y', 'w', 'h'):
+&gt;           assert abs(std[k] - vis[k]) &lt;= 5, '购物车图标 %s 期望接近 standard 的 %.1f，实际 visual 的 %.1f（standard=%s visual=%s）' % (k, std[k], vis[k], std, vis)
+E           AssertionError: 购物车图标 x 期望接近 standard 的 1329.0，实际 visual 的 1143.0（standard={'x': 1329, 'y': 10, 'w': 40, 'h': 40} visual={'x': 1142.980712890625, 'y': 38.980690002441406, 'w': 40, 'h': 40}）
+E           assert 186.019287109375 &lt;= 5
+E            +  where 186.019287109375 = abs((1329 - 1142.980712890625))
+
+自动化\tests\test_login.py:146: AssertionError</failure></testcase><testcase classname="自动化.tests.test_login" name="test_011_back_after_logout_shows_no_error" time="19.359"><failure message="AssertionError: 后退后不应出现红色报错：期望无提示，实际出现 [Epic sadface: You can only access '/inventory.html' when you are logged in.]&#10;assert not True&#10; +  where True = error_displayed()&#10; +    where error_displayed = &lt;pages.login_page.LoginPage object at 0x000001F73E5AFA50&gt;.error_displayed">driver = &lt;selenium.webdriver.chrome.webdriver.WebDriver (session="9f3a55fc2da7b270d0b89edf9639b67c")&gt;
+base_url = 'https://www.saucedemo.com'
+
+    def test_011_back_after_logout_shows_no_error(driver, base_url):
+        '''SW-LOGIN-011 登出后按浏览器后退键不应回到商品页'''
+        open_login(driver, base_url).login('standard_user', PWD)
+        InventoryPage(driver, base_url).wait_loaded().logout()
+        driver.back()
+        page = LoginPage(driver, base_url)
+        # 先取快照再判定：等「停在登录页」或「真的回到商品页」两种状态之一稳定下来，
+        # 然后由断言给出期望/实际。不能先等 URL 变成登录页再断言 URL 不是商品页——那是死代码，
+        # 真出现「后退回商品页」只会得到一条 20 秒的 TimeoutException，没有可读的失败信息。
+        try:
+            WebDriverWait(driver, 20).until(lambda d: d.current_url.rstrip('/') == base_url or '/inventory.html' in d.current_url)
+        except Exception as e:
+            print('SW-LOGIN-011 等状态稳定超时：%s，当前 URL=%s' % (e.__class__.__name__, driver.current_url))
+        url = driver.current_url
+        err = page.error_text(timeout=1) if page.error_displayed() else ''
+        print('SW-LOGIN-011 back_url=%s error=[%s]' % (url, err))
+        assert '/inventory.html' not in url, '后退后不得回到商品页：期望 %s（或同页被守卫拦下），实际 %s' % (base_url, url)
+&gt;       assert not page.error_displayed(), '后退后不应出现红色报错：期望无提示，实际出现 [%s]' % err
+E       AssertionError: 后退后不应出现红色报错：期望无提示，实际出现 [Epic sadface: You can only access '/inventory.html' when you are logged in.]
+E       assert not True
+E        +  where True = error_displayed()
+E        +    where error_displayed = &lt;pages.login_page.LoginPage object at 0x000001F73E5AFA50&gt;.error_displayed
+
+自动化\tests\test_login.py:166: AssertionError</failure></testcase><testcase classname="自动化.tests.test_login" name="test_012_direct_access_when_logged_in" time="7.749" /></testsuite></testsuites>

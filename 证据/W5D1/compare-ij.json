@@ -1,0 +1,125 @@
+{
+  "purpose": "W5·D1 修正断言后（i/j）两遍运行逐条对照",
+  "code_note": "011 先快照再判定；009 加 standard_user 对照组断言；多处 assert 补失败信息",
+  "runs": {
+    "i": {
+      "junit": "证据/W5D1/run-i.xml",
+      "total_s": 374.555
+    },
+    "j": {
+      "junit": "证据/W5D1/run-j.xml",
+      "total_s": 452.237
+    }
+  },
+  "verdicts_identical": true,
+  "cases": [
+    {
+      "test": "test_001_standard_user_can_login",
+      "verdict_i": "passed",
+      "verdict_j": "passed",
+      "identical": true,
+      "time_i": 6.895,
+      "time_j": 7.339,
+      "failure_i": ""
+    },
+    {
+      "test": "test_002_locked_out_user_is_rejected",
+      "verdict_i": "passed",
+      "verdict_j": "passed",
+      "identical": true,
+      "time_i": 7.816,
+      "time_j": 4.943,
+      "failure_i": ""
+    },
+    {
+      "test": "test_003_empty_username",
+      "verdict_i": "passed",
+      "verdict_j": "passed",
+      "identical": true,
+      "time_i": 5.142,
+      "time_j": 4.46,
+      "failure_i": ""
+    },
+    {
+      "test": "test_004_empty_password",
+      "verdict_i": "passed",
+      "verdict_j": "passed",
+      "identical": true,
+      "time_i": 4.524,
+      "time_j": 191.261,
+      "failure_i": ""
+    },
+    {
+      "test": "test_005_wrong_password",
+      "verdict_i": "passed",
+      "verdict_j": "passed",
+      "identical": true,
+      "time_i": 6.072,
+      "time_j": 9.988,
+      "failure_i": ""
+    },
+    {
+      "test": "test_006_username_with_spaces_not_trimmed",
+      "verdict_i": "passed",
+      "verdict_j": "passed",
+      "identical": true,
+      "time_i": 4.531,
+      "time_j": 35.018,
+      "failure_i": ""
+    },
+    {
+      "test": "test_007_password_is_case_sensitive",
+      "verdict_i": "passed",
+      "verdict_j": "passed",
+      "identical": true,
+      "time_i": 7.453,
+      "time_j": 4.806,
+      "failure_i": ""
+    },
+    {
+      "test": "test_008_all_demo_accounts_share_one_password",
+      "verdict_i": "passed",
+      "verdict_j": "passed",
+      "identical": true,
+      "time_i": 279.185,
+      "time_j": 164.591,
+      "failure_i": ""
+    },
+    {
+      "test": "test_009_performance_glitch_user_timing",
+      "verdict_i": "passed",
+      "verdict_j": "passed",
+      "identical": true,
+      "time_i": 12.822,
+      "time_j": 13.499,
+      "failure_i": ""
+    },
+    {
+      "test": "test_010_visual_user_layout_matches_standard",
+      "verdict_i": "failed",
+      "verdict_j": "failed",
+      "identical": true,
+      "time_i": 12.615,
+      "time_j": 5.182,
+      "failure_i": "AssertionError: 购物车图标 x 期望接近 standard 的 1329.0，实际 visual 的 1143.0（standard={'x': 1329, 'y': 10, 'w': 40, 'h': 40} visual={'x': 1142.980712890625, 'y': 38.980690002441406, 'w': 40, 'h': 40}）\nassert 186.019287109375 <= 5\n +  where 186.019287109375 = abs((1329 - 1142.980712890625))"
+    },
+    {
+      "test": "test_011_back_after_logout_shows_no_error",
+      "verdict_i": "failed",
+      "verdict_j": "failed",
+      "identical": true,
+      "time_i": 19.359,
+      "time_j": 5.076,
+      "failure_i": "AssertionError: 后退后不应出现红色报错：期望无提示，实际出现 [Epic sadface: You can only access '/inventory.html' when you are logged in.]\nassert not True\n +  where True = error_displayed()\n +    where error_displayed = <pages.login_page.LoginPage object at 0x000001F73E5AFA50>.error_displayed"
+    },
+    {
+      "test": "test_012_direct_access_when_logged_in",
+      "verdict_i": "passed",
+      "verdict_j": "passed",
+      "identical": true,
+      "time_i": 7.749,
+      "time_j": 5.713,
+      "failure_i": ""
+    }
+  ]
+}

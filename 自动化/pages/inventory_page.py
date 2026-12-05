@@ -8,7 +8,11 @@ TIMEOUT = 20
 
 
 class InventoryPage:
-    '''商品列表页 Page Object（data-test 定位）。'''
+    '''商品列表页 Page Object。除 MENU 外全部用 data-test 定位。
+
+    MENU 是整站唯一没有 data-test 的元素（React 侧边栏由 #react-burger-menu-btn 触发，站点未挂
+    data-test 属性），这里退回固定 ID——这是「站点没给 data-test」的例外，不是定位纪律的破绽。
+    '''
 
     ITEMS = (By.CSS_SELECTOR, '[data-test=inventory-item]')
     ITEM_NAME = (By.CSS_SELECTOR, '[data-test=inventory-item-name]')

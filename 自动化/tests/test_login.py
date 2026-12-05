@@ -1,8 +1,11 @@
 # -*- coding: utf-8 -*-
 '''W2 的 12 条手工登录用例逐条翻译成自动化。
 
-纪律：不写 time.sleep，只用显式等待；断言用 pytest 原生 assert，失败信息带实际值与期望值；
-元素定位一律用 data-test，不依赖文案。每个测试的 docstring 第一行就是用例编号。
+纪律：不写 time.sleep，只用显式等待；断言用 pytest 原生 assert，每条失败信息都带期望值与实际值；
+元素定位优先 data-test（菜单按钮站内没有 data-test，退回固定 ID，见 pages/inventory_page.py）。
+每个测试的 docstring 第一行就是用例编号。
+
+断言写法：先取状态快照，再逐条断言——不允许「先等某个状态成立、再断言该状态成立」，那样断言是死代码。
 '''
 import time
 
@@ -45,7 +48,7 @@ def test_003_empty_username(driver, base_url):
     msg = page.error_text()
     expect = 'Epic sadface: Username is required'
     assert msg == expect, '提示文案 期望 [%s]，实际 [%s]' % (expect, msg)
-    assert driver.current_url.rstrip('/') == base_url
+    assert driver.current_url.rstrip('/') == base_url, 'URL 期望停留在 %s，实际 %s' % (base_url, driver.current_url)
 
 
 def test_004_empty_password(driver, base_url):
@@ -61,15 +64,15 @@ def test_005_wrong_password(driver, base_url):
     page = open_login(driver, base_url).login('standard_user', 'wrong_pass_123')
     msg = page.error_text()
     assert msg == MISMATCH, '提示文案 期望 [%s]，实际 [%s]' % (MISMATCH, msg)
-    assert '/inventory.html' not in driver.current_url
+    assert '/inventory.html' not in driver.current_url, 'URL 期望不在商品页，实际 %s' % driver.current_url
 
 
 def test_006_username_with_spaces_not_trimmed(driver, base_url):
     '''SW-LOGIN-006 用户名带前后空格时不做 trim，登录失败'''
     page = open_login(driver, base_url).login(' standard_user ', PWD)
     msg = page.error_text()
-    assert msg == MISMATCH, '未做 trim 时期望通用不匹配提示，实际 [%s]' % msg
-    assert '/inventory.html' not in driver.current_url
+    assert msg == MISMATCH, '未做 trim 时期望通用不匹配提示 [%s]，实际 [%s]' % (MISMATCH, msg)
+    assert '/inventory.html' not in driver.current_url, 'URL 期望不在商品页，实际 %s' % driver.current_url
 
 
 def test_007_password_is_case_sensitive(driver, base_url):
@@ -77,6 +80,7 @@ def test_007_password_is_case_sensitive(driver, base_url):
     page = open_login(driver, base_url).login('standard_user', 'Secret_Sauce')
     msg = page.error_text()
     assert msg == MISMATCH, '提示文案 期望 [%s]，实际 [%s]' % (MISMATCH, msg)
+    assert '/inventory.html' not in driver.current_url, 'URL 期望不在商品页，实际 %s' % driver.current_url
 
 
 def test_008_all_demo_accounts_share_one_password(driver_factory, base_url):
@@ -94,30 +98,40 @@ def test_008_all_demo_accounts_share_one_password(driver_factory, base_url):
             if acc == 'locked_out_user':
                 msg = page.error_text()
                 seen.append((acc, msg, d.current_url))
-                assert msg == LOCKED, 'locked_out_user 提示 实际 [%s]' % msg
+                assert msg == LOCKED, 'locked_out_user 提示 期望 [%s]，实际 [%s]' % (LOCKED, msg)
             else:
                 InventoryPage(d, base_url).wait_loaded()
                 seen.append((acc, '/inventory.html' in d.current_url, d.current_url))
         finally:
             d.quit()
     ok = [a for a, r, u in seen if a != 'locked_out_user' and r is True]
-    assert sorted(ok) == sorted(a for a in accounts if a != 'locked_out_user'), '能登录的账号 实际 %s' % ok
+    assert sorted(ok) == sorted(a for a in accounts if a != 'locked_out_user'), '能登录的账号 期望 5 个（除 locked_out_user），实际 %s' % ok
 
 
 def test_009_performance_glitch_user_timing(driver, base_url):
-    '''SW-LOGIN-009 performance_glitch_user 登录耗时可量化'''
-    page = open_login(driver, base_url).fill('performance_glitch_user', PWD)
+    '''SW-LOGIN-009 performance_glitch_user 登录耗时应显著高于 standard_user（对照组）'''
+    # 对照组：先用 standard_user 量一次同一台机器、同一条链路的基线；再量实验组。
+    # 不断言绝对秒数（那要靠拍脑袋定阈值），只断言「比对照组慢」，这样 glitch 被修好时这条用例会红。
+    std = open_login(driver, base_url).fill('standard_user', PWD)
+    t0 = time.time()
+    std.submit()
+    WebDriverWait(driver, 60).until(lambda d: '/inventory.html' in d.current_url)
+    base_s = time.time() - t0
+    InventoryPage(driver, base_url).wait_loaded().logout()
+
+    page = LoginPage(driver, base_url).fill('performance_glitch_user', PWD)
     t0 = time.time()
     page.submit()
     WebDriverWait(driver, 60).until(lambda d: '/inventory.html' in d.current_url)
     path_s = time.time() - t0
     t1 = time.time()
-    driver.execute_script('return document.title')
+    title = driver.execute_script('return document.title')
     rt_s = time.time() - t1
-    InventoryPage(driver, base_url).wait_loaded()
-    print('SW-LOGIN-009 path_switch=%.3fs first_roundtrip=%.3fs' % (path_s, rt_s))
-    assert '/inventory.html' in driver.current_url
-    assert InventoryPage(driver, base_url).item_count() == 6
+    inv = InventoryPage(driver, base_url).wait_loaded()
+    print('SW-LOGIN-009 base_s=%.3fs path_s=%.3fs first_roundtrip=%.3fs title=%s' % (base_s, path_s, rt_s, title))
+    assert '/inventory.html' in driver.current_url, 'URL 期望 /inventory.html，实际 %s' % driver.current_url
+    assert inv.item_count() == 6, '商品卡片数 期望 6，实际 %d（performance_glitch_user）' % inv.item_count()
+    assert path_s > base_s + 1.0, ('performance_glitch 应明显慢于 standard：期望 > standard(%.3fs)+1.0s，实际 %.3fs' % (base_s, path_s))
 
 
 def test_010_visual_user_layout_matches_standard(driver, base_url):
@@ -138,9 +152,18 @@ def test_011_back_after_logout_shows_no_error(driver, base_url):
     InventoryPage(driver, base_url).wait_loaded().logout()
     driver.back()
     page = LoginPage(driver, base_url)
-    WebDriverWait(driver, 20).until(lambda d: d.current_url.rstrip('/') == base_url)
-    assert '/inventory.html' not in driver.current_url, '后退后不得回到商品页，实际 %s' % driver.current_url
-    assert not page.error_displayed(), '后退后不应出现红色报错，实际出现 [%s]' % page.error_text()
+    # 先取快照再判定：等「停在登录页」或「真的回到商品页」两种状态之一稳定下来，
+    # 然后由断言给出期望/实际。不能先等 URL 变成登录页再断言 URL 不是商品页——那是死代码，
+    # 真出现「后退回商品页」只会得到一条 20 秒的 TimeoutException，没有可读的失败信息。
+    try:
+        WebDriverWait(driver, 20).until(lambda d: d.current_url.rstrip('/') == base_url or '/inventory.html' in d.current_url)
+    except Exception as e:
+        print('SW-LOGIN-011 等状态稳定超时：%s，当前 URL=%s' % (e.__class__.__name__, driver.current_url))
+    url = driver.current_url
+    err = page.error_text(timeout=1) if page.error_displayed() else ''
+    print('SW-LOGIN-011 back_url=%s error=[%s]' % (url, err))
+    assert '/inventory.html' not in url, '后退后不得回到商品页：期望 %s（或同页被守卫拦下），实际 %s' % (base_url, url)
+    assert not page.error_displayed(), '后退后不应出现红色报错：期望无提示，实际出现 [%s]' % err
 
 
 def test_012_direct_access_when_logged_in(driver, base_url):
@@ -149,5 +172,5 @@ def test_012_direct_access_when_logged_in(driver, base_url):
     InventoryPage(driver, base_url).wait_loaded()
     driver.get(base_url + '/inventory.html')
     inv = InventoryPage(driver, base_url).wait_loaded()
-    assert '/inventory.html' in driver.current_url
+    assert '/inventory.html' in driver.current_url, 'URL 期望 /inventory.html，实际 %s' % driver.current_url
     assert inv.item_count() == 6, '商品卡片数 期望 6，实际 %d' % inv.item_count()
