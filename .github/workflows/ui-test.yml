@@ -1,0 +1,47 @@
+name: ui-test
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  selenium:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r 自动化/requirements.txt
+
+      - name: Show chrome version
+        run: google-chrome --version
+
+      - name: Run UI tests
+        run: |
+          mkdir -p 证据 screenshots/auto/ci
+          AUTO_RUN=ci python -m pytest 自动化/ --junitxml=证据/ui-pytest.xml || true
+
+      - name: Gate on junit report
+        run: python 自动化/gate.py 证据/ui-pytest.xml
+
+      - name: Upload junit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-junit-report
+          path: 证据/ui-pytest.xml
+          if-no-files-found: warn
+
+      - name: Upload failure screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-failure-screenshots
+          path: screenshots/auto/
+          if-no-files-found: warn

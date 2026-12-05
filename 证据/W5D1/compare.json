@@ -1,0 +1,98 @@
+{
+  "compared_at": "2026-12-05T10:10:00+08:00",
+  "runs": [
+    "证据/W5D1/run-a.xml",
+    "证据/W5D1/run-b.xml"
+  ],
+  "total": 12,
+  "passed_a": 10,
+  "passed_b": 10,
+  "verdicts_identical": true,
+  "flaky_rate": "0/12",
+  "cases": [
+    {
+      "case": "test_001_standard_user_can_login",
+      "run_a": "passed",
+      "run_b": "passed",
+      "time_a_s": 6.989,
+      "time_b_s": 6.979
+    },
+    {
+      "case": "test_002_locked_out_user_is_rejected",
+      "run_a": "passed",
+      "run_b": "passed",
+      "time_a_s": 4.304,
+      "time_b_s": 4.367
+    },
+    {
+      "case": "test_003_empty_username",
+      "run_a": "passed",
+      "run_b": "passed",
+      "time_a_s": 4.423,
+      "time_b_s": 4.335
+    },
+    {
+      "case": "test_004_empty_password",
+      "run_a": "passed",
+      "run_b": "passed",
+      "time_a_s": 4.374,
+      "time_b_s": 4.218
+    },
+    {
+      "case": "test_005_wrong_password",
+      "run_a": "passed",
+      "run_b": "passed",
+      "time_a_s": 4.341,
+      "time_b_s": 4.265
+    },
+    {
+      "case": "test_006_username_with_spaces_not_trimmed",
+      "run_a": "passed",
+      "run_b": "passed",
+      "time_a_s": 4.307,
+      "time_b_s": 4.638
+    },
+    {
+      "case": "test_007_password_is_case_sensitive",
+      "run_a": "passed",
+      "run_b": "passed",
+      "time_a_s": 4.22,
+      "time_b_s": 4.553
+    },
+    {
+      "case": "test_008_all_demo_accounts_share_one_password",
+      "run_a": "passed",
+      "run_b": "passed",
+      "time_a_s": 13.618,
+      "time_b_s": 13.517
+    },
+    {
+      "case": "test_009_performance_glitch_user_timing",
+      "run_a": "passed",
+      "run_b": "passed",
+      "time_a_s": 9.384,
+      "time_b_s": 9.482
+    },
+    {
+      "case": "test_010_visual_user_layout_matches_standard",
+      "run_a": "failed",
+      "run_b": "failed",
+      "time_a_s": 5.711,
+      "time_b_s": 5.297
+    },
+    {
+      "case": "test_011_back_after_logout_shows_no_error",
+      "run_a": "failed",
+      "run_b": "failed",
+      "time_a_s": 5.083,
+      "time_b_s": 4.868
+    },
+    {
+      "case": "test_012_direct_access_when_logged_in",
+      "run_a": "passed",
+      "run_b": "passed",
+      "time_a_s": 7.574,
+      "time_b_s": 7.324
+    }
+  ]
+}
