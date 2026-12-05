@@ -193,6 +193,7 @@
 - 排查：先按「Selenium 认为可点、React 还没水合」给 `submit()` / `logout()` 加「点击→验副作用→没效果重试」——仍红，只是报错变成「点了 3 次都没生效」。加一次性诊断（`goog:loggingPrefs` + title/innerText/根节点数）才看到失败页里 `htmlLen` 从 3294 掉到 1508、登录表单整个消失，只剩页脚。
 - 根因与处置：用例在同一个浏览器里先登录 standard_user、`delete_all_cookies()`、再登录下一个账号，「登录视图卸载 + 删 Cookie」让 SPA 停在半渲染状态——本机时序能过、CI 必现。`conftest.py` 新增 `driver_factory`，008 改成每个账号一次干净会话（手工换账号本来也是重开浏览器）。重试的边界写在代码里：只重试「点击是否生效」这一层（`LoginPage.submit` 最多 2 次、`InventoryPage.logout` 最多 3 次，失败信息写明点了几次、每次等了多久），断言本身不重试、不接受模糊条件。
 - 转绿：run 47470316587（head d6c9d6d）`2 failed / 10 passed in 164.68s`，`gate.py` 判「仅剩已登记缺陷 SW-LOGIN-010 / SW-LOGIN-011 失败，门禁通过」。全过程与两轮对照（`证据/W5D1/compare-gh.json`）写在 `自动化/手工vs自动.md`。
+- W5·D2 后最新一次绿 run（head 9496325）：https://github.com/Mushu-MU/qa-practice/actions/runs/47484458199 ——`3 failed, 25 passed in 68.40s`，`tests=28 failed=3`，门禁判「仅剩已登记缺陷 SW-LOGIN-010 / SW-LOGIN-011 / SW-CART-010 失败，门禁通过」。此前 head c6cf155 的那次是红的（run 47481275065，8 失败），原因是点击被丢弃导致的角标超时，处置见上一节与 `自动化/手工vs自动.md`。
 
 ## 证据铁律
 
