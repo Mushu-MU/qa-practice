@@ -66,3 +66,47 @@
 
 - 首版（同一浏览器内删 Cookie 再登录，只在本机成立）：`证据/W5D1/run-a.xml` / `run-b.xml`，10 passed / 2 failed，74.71s / 74.22s，逐条一致（`compare.json`）。
 - 最终版（每账号一次干净会话）：`证据/W5D1/run-g.xml` / `run-h.xml`，10 passed / 2 failed，217.40s / 218.02s，逐条一致（`compare-gh.json`）。两版都跑得久是因为 008 要开 6 个浏览器会话——用真实步骤换稳定性，这个代价是值的。
+
+## W5·D2：SW-CART 12 条（2026.12.05）
+
+被测：https://www.saucedemo.com/inventory.html 与 /cart.html；手工结果来自 D:/qa-practice/执行记录-saucedemo商品与购物车.md（W2·D2，2026.12.03）；自动化在 自动化/tests/test_cart.py，证据 证据/W5D2/run-k/1.xml ~ 3.xml（三轮逐条一致，见 证据/W5D2/compare-k.json）。
+
+| 用例编号 | 手工结果 | 自动化结果 | 是否一致 | 自动化的判据（与手工的对应关系） |
+| --- | --- | --- | --- | --- |
+| SW-CART-001 | 通过 | passed | 一致 | 6 张卡片、名称集合等于 6 个已知商品、无重复、价格全为正整数分、初始无 Remove、角标为 0——手工的「结构完整」拆成可判定断言 |
+| SW-CART-002 | 通过 | passed | 一致 | 取 DOM 顺序的名称数组，与 sorted() 逐位比对 |
+| SW-CART-003 | 通过 | passed | 一致 | 与 sorted(reverse=True) 逐位比对 |
+| SW-CART-004 | 通过 | passed | 一致 | 价格转整数分后非递减（不看文案字符串） |
+| SW-CART-005 | 通过 | passed | 一致 | 价格整数分非递增 |
+| SW-CART-006 | 通过 | passed | 一致 | lohi→hilo→lohi 三轮取顺序，两次 lohi 完全相同，且两个 $15.99 商品的相对顺序不变（Bolt T-Shirt 在 Test.allTheThings() 之前） |
+| SW-CART-007 | 通过 | passed | 一致（覆盖更宽） | 手工只跑了 standard_user 一条；自动化用 @pytest.mark.parametrize 覆盖 5 个可登录账号（locked_out_user 登不进商品页，见 SW-LOGIN-002），每条 ids 带账号名，junit 里能直接看出是哪个账号挂的 |
+| SW-CART-008 | 通过 | passed | 一致 | 连加 3 件后角标 == 3 |
+| SW-CART-009 | 通过 | passed | 一致 | driver.refresh() 后角标仍 == 3 |
+| SW-CART-010 | 失败 | failed | 一致 | 见下一节：手工与自动化都是「期望 0、实际 3」，断言没有改 |
+| SW-CART-011 | 通过 | passed | 一致 | 2→1 角标递减；减到 0 时 `[data-test=shopping-cart-badge]` 节点数为 0（不是显示 0） |
+| SW-CART-012 | 通过 | passed | 一致 | 加满 6 件 → /cart.html 6 行 → remove_all() 后 0 行且 Continue Shopping 仍在 |
+
+## 唯一失败的 SW-CART-010：手工与自动化的「换会话」不是同一件事
+
+手工（W2·D2）：加 3 件 → 登出 → 重新登录 → 角标仍为 3，`localStorage` 的 `cart-contents` 未清 → 与「换会话应为 0」的预期不符，判失败。
+
+自动化（test_010_cart_not_shared_across_sessions）把「换会话」拆成两种，分别观测并分别断言：
+
+- 同一 profile：加 3 件 → `driver.delete_all_cookies()` → 重新登录 → 角标 3（localStorage 还在）；
+- 全新 profile：`driver_factory()` 新开 driver → 登录 → 角标 0。
+
+运行输出 `SW-CART-010 same_profile=3 fresh_profile=0`，三轮完全相同。**自动化结果与手工结论一致（都是失败），但两者证的命题不完全相同**：手工证的是「登出+重登不清购物车」，自动化证的是「删 Cookie 不清购物车，只有换浏览器配置才清」。差别在于手工走了登出（会触发前端登出流程），自动化没有走登出、直接删 Cookie——所以严格说，自动化只对「删 Cookie」成立，对「正常登出」这条路径没有覆盖。这一点写在这里，不靠一句「一致」盖过去。
+
+断言没有为变绿而改：`assert same_profile == 0` 保留原预期（0），失败信息写明「与手工一致：cart-contents 仍在 localStorage」。该条已登记进 自动化/gate.py 的 KNOWN 并附用例编号与理由。
+
+## 稳定性：三轮逐条一致（W5·D2）
+
+| 轮次 | junit | tests | failed | 墙钟 |
+| --- | --- | --- | --- | --- |
+| 1 | 证据/W5D2/run-k/1.xml | 28 | 3 | 401.72s |
+| 2 | 证据/W5D2/run-k/2.xml | 28 | 3 | 403.51s |
+| 3 | 证据/W5D2/run-k/3.xml | 28 | 3 | 403.33s |
+
+28 个 test = 登录 12 + 购物车 16（007 参数化 5 个账号）。三轮 failed 集合完全相同，`verdicts_identical=true`（证据/W5D2/compare-k.json）：SW-LOGIN-010、SW-LOGIN-011、SW-CART-010。判定只看 verdict，不看墙钟——三轮差 1.8s 属机器负载。
+
+另记一次本轮修掉的 CI 假失败：run 47478192753 里 009 挂在 `logout()`（「连续 3 次退出登录都没回到登录页」），根因是侧边栏滑入动画没结束就点 Logout，坐标打空。处置是 `InventoryPage._wait_settled()` 等 rect 连续两次采样不变再点，并把 009 改成两组各一次干净会话（不再用登出切换账号）。这不是放宽判据——009 的计时断言（比对照组慢 1 秒以上）仍然在。

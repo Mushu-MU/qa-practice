@@ -164,6 +164,13 @@
   - 纪律：无 `time.sleep`，全部显式等待；断言用原生 `assert` 并带实际值与期望值；locked_out_user 断言完整文案
   - 手工 vs 自动一致性表 12 行全一致；唯一口径差异是 SW-LOGIN-009 的耗时——手工 CDP 量到「路径 1 秒切换、主线程再堵 5 秒」，自动化里 WebDriverWait 每 0.5s 取一次 current_url，这次远程调用被主线程阻塞，于是轮询感知的切换时间变成 5.085s（见 `自动化/手工vs自动.md`）
   - CI：`.github/workflows/ui-test.yml`（headless chrome + junit + 失败截图 artifact），门禁只允许 010/011 两条已登记缺陷失败；最近一次绿 run：https://github.com/Mushu-MU/qa-practice/actions/runs/47470713345 （`tests=12 failed=2`，2:04）
+- **W5·D2（2026.12.05）把 W2 的购物车用例也自动化 + W5·D1 的 6 处修正**
+  - 第一段（提交 cdcf3d2）修 6 处：011 死断言改为「先取快照再判定」、009 补对照组断言（比 standard_user 慢 1 秒以上，不再只 print）、补齐全套失败信息、重试口径写成「只重试点击是否生效」、定位纪律改为「data-test 优先，菜单按钮退回固定 ID」、flaky 口径改为「本机 2 轮 0/12 + CI 5 红→修复→3 绿」的真实过程
+  - 第二段 `自动化/tests/test_cart.py`：SW-CART-001~012 逐条翻译，页面对像补 `add_to_cart_by_name()` / `badge_count()` / `cart_item_names()` / `remove_all()`；排序 4 条 + 并列稳定性全部用「DOM 顺序 vs sorted() 逐位比对」判定，价格转整数分
+  - 007 用 `@pytest.mark.parametrize` 覆盖 5 个可登录账号（locked_out_user 登不进商品页），ids 带账号名；010 跨会话真的拆成「同 profile 删 Cookie」与「全新 profile」两种观测，输出 same_profile=3 / fresh_profile=0，断言保留原预期（0）判失败——与 W2 手工结论一致，没有为变绿改断言
+  - 三轮全量 junit `证据/W5D2/run-k/1.xml`~`3.xml`：28 个 test（登录 12 + 购物车 16），三轮 3 failed / 25 passed 且失败集合完全相同（401.72s / 403.51s / 403.33s，`证据/W5D2/compare-k.json` 的 `verdicts_identical=true`）
+  - 本轮修掉一个 CI 假失败：run 47478192753 里 009 挂在 `logout()`，根因是侧边栏滑入动画未结束就点 Logout（坐标打空）；`InventoryPage._wait_settled()` 等 rect 连续两次采样不变再点，009 改成两组各一次干净会话。修复后本机 i/j 两轮与本次 k 三轮都逐条一致
+  - 一致性表：`自动化/手工vs自动.md` 追加 SW-CART 12 行（11 条通过对齐、010 双方都失败），并写明「自动化的换会话 ≠ 手工的登出重登」这条边界
 
 ## 说明
 
@@ -179,7 +186,7 @@
 ### UI 自动化（`ui-test.yml`）
 
 - 跑 `python -m pytest 自动化/ --junitxml=证据/ui-pytest.xml`（headless chrome），失败截图随 `ui-junit-report` / `ui-failure-screenshots` 两个 artifact 上传；`自动化/gate.py` 解析 junit 做门禁。
-- 门禁口径：只允许 `test_010_visual_user_layout_matches_standard`（SW-LOGIN-010，环境预设缺陷）与 `test_011_back_after_logout_shows_no_error`（SW-LOGIN-011，路由守卫兜底文案）两条已登记失败；出现其它失败会红，这两条不再失败也会红。
+- 门禁口径：只允许三条已登记失败——`test_010_visual_user_layout_matches_standard`（SW-LOGIN-010，环境预设缺陷）、`test_011_back_after_logout_shows_no_error`（SW-LOGIN-011，路由守卫兜底文案）、`test_010_cart_not_shared_across_sessions`（SW-CART-010，cart-contents 存在 localStorage，与 W2 手工一致）；`gate.py` 的 `KNOWN` 每一条都在注释里写了用例编号与理由。出现其它失败会红，这三条不再失败也会红。
 - 一次真实的红（连续 5 次）：首轮 run 47466517072 是 `3 failed / 9 passed`，多出来的那条固定是 008；后续 47467480187、47467759200、47468360968、47468628767 同样红。010（visual 布局）与 011（后退报错）本来就该红，是已登记缺陷；008 是本机从没复现过的假失败。
 - 排查：先按「Selenium 认为可点、React 还没水合」给 `submit()` / `logout()` 加「点击→验副作用→没效果重试」——仍红，只是报错变成「点了 3 次都没生效」。加一次性诊断（`goog:loggingPrefs` + title/innerText/根节点数）才看到失败页里 `htmlLen` 从 3294 掉到 1508、登录表单整个消失，只剩页脚。
 - 根因与处置：用例在同一个浏览器里先登录 standard_user、`delete_all_cookies()`、再登录下一个账号，「登录视图卸载 + 删 Cookie」让 SPA 停在半渲染状态——本机时序能过、CI 必现。`conftest.py` 新增 `driver_factory`，008 改成每个账号一次干净会话（手工换账号本来也是重开浏览器）。重试的边界写在代码里：只重试「点击是否生效」这一层（`LoginPage.submit` 最多 2 次、`InventoryPage.logout` 最多 3 次，失败信息写明点了几次、每次等了多久），断言本身不重试、不接受模糊条件。

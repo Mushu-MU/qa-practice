@@ -55,6 +55,10 @@ def _build_driver(request):
 def driver(request):
     '''函数级 driver：每个用例一个干净会话，用例之间不共享 Cookie 与页面状态。'''
     d = _build_driver(request)
+    drivers = getattr(request.node, '_drivers', None)
+    if drivers is None:
+        drivers = request.node._drivers = []
+    drivers.append(d)
     request.node._driver = d
     yield d
     d.quit()
@@ -67,6 +71,10 @@ def driver_factory(request):
 
     def make():
         d = _build_driver(request)
+        drivers = getattr(request.node, '_drivers', None)
+        if drivers is None:
+            drivers = request.node._drivers = []
+        drivers.append(d)
         request.node._driver = d
         created.append(d)
         return d
@@ -83,16 +91,23 @@ def driver_factory(request):
 def pytest_runtest_makereport(item, call):
     rep = yield
     if rep.when == 'call' and rep.failed:
-        d = getattr(item, '_driver', None)
-        if d is not None:
-            label = os.environ.get('AUTO_RUN', 'adhoc')
-            outdir = SHOT_DIR / label
-            outdir.mkdir(parents=True, exist_ok=True)
-            name = item.name.replace('[', '_').replace(']', '').replace('/', '_') + '.png'
-            target = outdir / name
+        # 一个用例可能开过多个 driver（driver_factory），失败时依次尝试，直到有一张截下来：
+        # 优先用主 driver，主 driver 已 quit 时再退回工厂造的那些。
+        cands = list(reversed(getattr(item, '_drivers', [])))
+        label = os.environ.get('AUTO_RUN', 'adhoc')
+        outdir = SHOT_DIR / label
+        outdir.mkdir(parents=True, exist_ok=True)
+        name = item.name.replace('[', '_').replace(']', '').replace('/', '_') + '.png'
+        target = outdir / name
+        last_exc = None
+        for d in cands:
             try:
                 d.save_screenshot(str(target))
                 rep.sections.append(('screenshot', str(target)))
-            except Exception as exc:
-                rep.sections.append(('screenshot-error', repr(exc)))
+                last_exc = None
+                break
+            except Exception as exc:  # noqa: BLE001 - 某个 driver 已关就换下一个
+                last_exc = exc
+        if last_exc is not None:
+            rep.sections.append(('screenshot-error', repr(last_exc)))
     return rep

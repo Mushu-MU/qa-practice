@@ -22,6 +22,7 @@ class InventoryPage:
     MENU = (By.ID, 'react-burger-menu-btn')
     LOGOUT = (By.CSS_SELECTOR, '[data-test=logout-sidebar-link]')
     TITLE = (By.CSS_SELECTOR, '[data-test=title]')
+    PRICE = (By.CSS_SELECTOR, '[data-test=inventory-item-price]')
 
     def __init__(self, driver, base_url):
         self.d = driver
@@ -48,21 +49,91 @@ class InventoryPage:
     def logout(self, attempts=3):
         '''退出登录，并验证真的回到了登录页。
 
-        CI 首轮实测（run 47466517072）：菜单按钮点下去、侧边栏开出来，Logout 的点击却可能在水合前
-        被丢弃——URL 一直停在 /inventory.html。所以点完要验效果，没效果重试；侧边栏已开时不再点菜单
-        （再点一次是收起，会把 Logout 藏起来）。
+        两次事故都记在这里：
+        ① run 47466517072：菜单按钮点下去、侧边栏开出来，Logout 的点击在水合前被丢弃，URL 停在 /inventory.html；
+        ② run 47478192753：连续 3 次都停在 /inventory.html——侧边栏滑入动画没结束时点 Logout，点击坐标落在
+           动画中间、打空了（本地快、CI 慢，所以只在 CI 复现）。
+        处置：等 Logout 的 rect 连续两次采样不变（动画稳定）再点；点完验 URL，没效果就重试；
+        重试前先看侧边栏是否已开，避免把已开的侧边栏又收起。
         '''
         for _ in range(attempts):
             if not self._sidebar_open():
                 self.d.find_element(*self.MENU).click()
                 WebDriverWait(self.d, TIMEOUT).until(EC.visibility_of_element_located(self.LOGOUT))
-            WebDriverWait(self.d, TIMEOUT).until(EC.element_to_be_clickable(self.LOGOUT)).click()
+            self._wait_settled(self.LOGOUT)
+            try:
+                WebDriverWait(self.d, TIMEOUT).until(EC.element_to_be_clickable(self.LOGOUT)).click()
+            except Exception:  # noqa: BLE001 - 动画期间点击丢失交给下一轮重试
+                continue
             try:
                 WebDriverWait(self.d, 20).until(lambda d: d.current_url.rstrip('/') == self.base_url)
                 return self
             except TimeoutException:
                 continue
         raise AssertionError('连续 %d 次退出登录都没回到登录页，当前 URL=%s' % (attempts, self.d.current_url))
+
+    def _wait_settled(self, locator, timeout=6):
+        '''等元素 rect 连续两次采样一致（滑入动画结束），避免点在移动中的元素上。'''
+        state = {'last': None, 'same': 0}
+
+        def settled(d):
+            r = d.find_element(*locator).rect
+            if r == state['last']:
+                state['same'] += 1
+            else:
+                state['same'] = 0
+            state['last'] = r
+            return state['same'] >= 2
+
+        try:
+            WebDriverWait(self.d, timeout, poll_frequency=0.1).until(settled)
+        except TimeoutException:
+            pass  # 动画超时也继续，交给点击结果与 URL 判定
+
+
+    # ---- W5·D2 购物车用例需要的操作（一律按商品名定位，不按下标，避免「第几个」脆断言）----
+    def item_prices(self):
+        '''把 $29.99 这种文案换成整数分，避免浮点比较。'''
+        out = []
+        for e in self.d.find_elements(*self.PRICE):
+            txt = e.text.strip()
+            assert txt.startswith('$'), '价格文案 期望以 $ 开头，实际 [%s]' % txt
+            out.append(int(round(float(txt[1:]) * 100)))
+        return out
+
+    def _item_row(self, name):
+        names = self.item_names()
+        for row in self.d.find_elements(*self.ITEMS):
+            if row.find_element(*self.ITEM_NAME).text == name:
+                return row
+        raise AssertionError('商品列表里找不到 [%s]，实际 %s' % (name, names))
+
+    def add_to_cart_by_name(self, name):
+        self._item_row(name).find_element(By.CSS_SELECTOR, 'button').click()
+        return self
+
+    def remove_by_name(self, name):
+        '''商品页移除：按键文案会从 Add to cart 变 Remove，所以按行内按钮点，不按文案找。'''
+        self._item_row(name).find_element(By.CSS_SELECTOR, 'button').click()
+        return self
+
+    def badge_count(self):
+        '''角标数字；没有角标（0 件）时返回 0。'''
+        els = self.d.find_elements(*self.BADGE)
+        if not els or not els[0].is_displayed():
+            return 0
+        return int(els[0].text.strip())
+
+    def badge_element_count(self):
+        return len(self.d.find_elements(*self.BADGE))
+
+    def sort_by(self, value):
+        from selenium.webdriver.support.ui import Select
+        Select(self.d.find_element(*self.SORT)).select_by_value(value)
+        return self
+
+    def remove_buttons_count(self):
+        return len(self.d.find_elements(By.CSS_SELECTOR, '[data-test^=remove]'))
 
     def _sidebar_open(self):
         els = self.d.find_elements(*self.LOGOUT)

@@ -108,29 +108,32 @@ def test_008_all_demo_accounts_share_one_password(driver_factory, base_url):
     assert sorted(ok) == sorted(a for a in accounts if a != 'locked_out_user'), '能登录的账号 期望 5 个（除 locked_out_user），实际 %s' % ok
 
 
-def test_009_performance_glitch_user_timing(driver, base_url):
+def test_009_performance_glitch_user_timing(driver_factory, base_url):
     '''SW-LOGIN-009 performance_glitch_user 登录耗时应显著高于 standard_user（对照组）'''
-    # 对照组：先用 standard_user 量一次同一台机器、同一条链路的基线；再量实验组。
-    # 不断言绝对秒数（那要靠拍脑袋定阈值），只断言「比对照组慢」，这样 glitch 被修好时这条用例会红。
-    std = open_login(driver, base_url).fill('standard_user', PWD)
-    t0 = time.time()
-    std.submit()
-    WebDriverWait(driver, 60).until(lambda d: '/inventory.html' in d.current_url)
-    base_s = time.time() - t0
-    InventoryPage(driver, base_url).wait_loaded().logout()
+    # 对照组与实验组各用一次干净会话：不用「登录后再登出」来切换账号——登出本身依赖侧边栏动画，
+    # 会把「登录耗时」的测量混进另一个高风险交互（run 47478192753 就栽在这里）。
+    # 不断言绝对秒数（那要靠拍脑袋定阈值），只断言「比对照组慢」：glitch 被修好时这条会红。
+    def measure(user):
+        d = driver_factory()
+        try:
+            page = LoginPage(d, base_url).open().fill(user, PWD)
+            t0 = time.time()
+            page.submit()
+            WebDriverWait(d, 60).until(lambda x: '/inventory.html' in x.current_url)
+            elapsed = time.time() - t0
+            inv = InventoryPage(d, base_url).wait_loaded()
+            t1 = time.time()
+            title = d.execute_script('return document.title')
+            rt = time.time() - t1
+            return elapsed, rt, inv.item_count(), title
+        finally:
+            d.quit()
 
-    page = LoginPage(driver, base_url).fill('performance_glitch_user', PWD)
-    t0 = time.time()
-    page.submit()
-    WebDriverWait(driver, 60).until(lambda d: '/inventory.html' in d.current_url)
-    path_s = time.time() - t0
-    t1 = time.time()
-    title = driver.execute_script('return document.title')
-    rt_s = time.time() - t1
-    inv = InventoryPage(driver, base_url).wait_loaded()
+    base_s, _, base_n, _ = measure('standard_user')
+    path_s, rt_s, n, title = measure('performance_glitch_user')
     print('SW-LOGIN-009 base_s=%.3fs path_s=%.3fs first_roundtrip=%.3fs title=%s' % (base_s, path_s, rt_s, title))
-    assert '/inventory.html' in driver.current_url, 'URL 期望 /inventory.html，实际 %s' % driver.current_url
-    assert inv.item_count() == 6, '商品卡片数 期望 6，实际 %d（performance_glitch_user）' % inv.item_count()
+    assert base_n == 6, '对照组商品卡片数 期望 6，实际 %d' % base_n
+    assert n == 6, '商品卡片数 期望 6，实际 %d（performance_glitch_user）' % n
     assert path_s > base_s + 1.0, ('performance_glitch 应明显慢于 standard：期望 > standard(%.3fs)+1.0s，实际 %.3fs' % (base_s, path_s))
 
 
