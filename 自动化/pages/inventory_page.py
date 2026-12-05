@@ -109,13 +109,34 @@ class InventoryPage:
         raise AssertionError('商品列表里找不到 [%s]，实际 %s' % (name, names))
 
     def add_to_cart_by_name(self, name):
-        self._item_row(name).find_element(By.CSS_SELECTOR, 'button').click()
-        return self
+        '''加入购物车，并确认按钮真的变成了 Remove。'''
+        return self._click_row_button(name, want='Remove')
 
     def remove_by_name(self, name):
         '''商品页移除：按键文案会从 Add to cart 变 Remove，所以按行内按钮点，不按文案找。'''
-        self._item_row(name).find_element(By.CSS_SELECTOR, 'button').click()
-        return self
+        return self._click_row_button(name, want='Add to cart')
+
+    def _row_button_text(self, name):
+        return self._item_row(name).find_element(By.CSS_SELECTOR, 'button').text.strip()
+
+    def _click_row_button(self, name, want, attempts=3, effect_timeout=15):
+        '''点行内按钮 → 等按钮文案变成 want → 没变就重试（只重试「点击是否生效」，不重试断言）。
+
+        CI 实测（run 47481275065）：008/009/011/012 里连点 3~6 次 Add to cart，CI 上若干次点击被丢弃，
+        角标一直不出现；本机 3 轮全过。和登录按钮是同一类问题——React 渲染完到事件真正挂上之间有空窗。
+        所以每次点击都要验证副作用，失败信息写清点了几次、每次等了多久。
+        '''
+        last = None
+        for i in range(attempts):
+            self._item_row(name).find_element(By.CSS_SELECTOR, 'button').click()
+            try:
+                WebDriverWait(self.d, effect_timeout).until(lambda d: self._row_button_text(name) == want)
+                return self
+            except TimeoutException:
+                last = self._row_button_text(name)
+                continue
+        raise AssertionError('点 [%s] 的按钮 %d 次都没生效（每次等 %ds）：期望按钮变为 [%s]，实际 [%s]'
+                             % (name, attempts, effect_timeout, want, last))
 
     def badge_count(self):
         '''角标数字；没有角标（0 件）时返回 0。'''

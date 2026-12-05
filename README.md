@@ -168,8 +168,10 @@
   - 第一段（提交 cdcf3d2）修 6 处：011 死断言改为「先取快照再判定」、009 补对照组断言（比 standard_user 慢 1 秒以上，不再只 print）、补齐全套失败信息、重试口径写成「只重试点击是否生效」、定位纪律改为「data-test 优先，菜单按钮退回固定 ID」、flaky 口径改为「本机 2 轮 0/12 + CI 5 红→修复→3 绿」的真实过程
   - 第二段 `自动化/tests/test_cart.py`：SW-CART-001~012 逐条翻译，页面对像补 `add_to_cart_by_name()` / `badge_count()` / `cart_item_names()` / `remove_all()`；排序 4 条 + 并列稳定性全部用「DOM 顺序 vs sorted() 逐位比对」判定，价格转整数分
   - 007 用 `@pytest.mark.parametrize` 覆盖 5 个可登录账号（locked_out_user 登不进商品页），ids 带账号名；010 跨会话真的拆成「同 profile 删 Cookie」与「全新 profile」两种观测，输出 same_profile=3 / fresh_profile=0，断言保留原预期（0）判失败——与 W2 手工结论一致，没有为变绿改断言
-  - 三轮全量 junit `证据/W5D2/run-k/1.xml`~`3.xml`：28 个 test（登录 12 + 购物车 16），三轮 3 failed / 25 passed 且失败集合完全相同（401.72s / 403.51s / 403.33s，`证据/W5D2/compare-k.json` 的 `verdicts_identical=true`）
-  - 本轮修掉一个 CI 假失败：run 47478192753 里 009 挂在 `logout()`，根因是侧边栏滑入动画未结束就点 Logout（坐标打空）；`InventoryPage._wait_settled()` 等 rect 连续两次采样不变再点，009 改成两组各一次干净会话。修复后本机 i/j 两轮与本次 k 三轮都逐条一致
+  - 三轮全量 junit `证据/W5D2/run-m/1.xml`~`3.xml`：28 个 test（登录 12 + 购物车 16），三轮 3 failed / 25 passed 且失败集合完全相同（404.39s / 405.50s / 405.06s，`证据/W5D2/compare-m.json` 的 `verdicts_identical=true`）；`run-k` 是加固前的同一套用例，留作对照
+  - 修掉两个 CI 假失败（本机都复现不了，靠截图与日志定位）：
+    - run 47478192753：009 挂在 `logout()`，侧边栏滑入动画未结束就点 Logout、坐标打空 → `InventoryPage._wait_settled()` 等 rect 连续两次采样不变再点，009 改成两组各一次干净会话；
+    - run 47481275065：007[error_user]/008/009/011/012 全部「等角标超时」。截图显示 008 加 3 件后一个 Remove 都没有、012 六次点击只生效一次——React 渲染完到事件挂上之间的空窗把点击丢了。处置是只给「点击是否生效」加有边界重试（`_click_row_button` 等按钮文案真的变化、`remove_all()` 等行数真的减少），断言与预期一律不动。修复后 run-m 三轮逐条一致
   - 一致性表：`自动化/手工vs自动.md` 追加 SW-CART 12 行（11 条通过对齐、010 双方都失败），并写明「自动化的换会话 ≠ 手工的登出重登」这条边界
 
 ## 说明

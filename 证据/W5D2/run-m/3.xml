@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="3" skipped="0" tests="28" time="405.060" timestamp="2026-12-05T13:25:04.122316+08:00" hostname="MuShu"><testcase classname="自动化.tests.test_cart" name="test_001_inventory_structure" time="7.047" /><testcase classname="自动化.tests.test_cart" name="test_002_sort_name_a_to_z" time="5.867" /><testcase classname="自动化.tests.test_cart" name="test_003_sort_name_z_to_a" time="4.987" /><testcase classname="自动化.tests.test_cart" name="test_004_sort_price_low_to_high" time="4.929" /><testcase classname="自动化.tests.test_cart" name="test_005_sort_price_high_to_low" time="4.683" /><testcase classname="自动化.tests.test_cart" name="test_006_sort_toggle_is_stable" time="4.965" /><testcase classname="自动化.tests.test_cart" name="test_007_badge_is_one_after_one_add[standard_user]" time="5.365" /><testcase classname="自动化.tests.test_cart" name="test_007_badge_is_one_after_one_add[problem_user]" time="8.280" /><testcase classname="自动化.tests.test_cart" name="test_007_badge_is_one_after_one_add[performance_glitch_user]" time="10.015" /><testcase classname="自动化.tests.test_cart" name="test_007_badge_is_one_after_one_add[error_user]" time="5.177" /><testcase classname="自动化.tests.test_cart" name="test_007_badge_is_one_after_one_add[visual_user]" time="4.686" /><testcase classname="自动化.tests.test_cart" name="test_008_badge_counts_three" time="5.228" /><testcase classname="自动化.tests.test_cart" name="test_009_badge_survives_refresh" time="7.884" /><testcase classname="自动化.tests.test_cart" name="test_010_cart_not_shared_across_sessions" time="30.002"><failure message="AssertionError: 同一 profile 删 Cookie 后重新登录：期望角标 0，实际 3（与手工一致：cart-contents 仍在 localStorage）&#10;assert 3 == 0">driver = &lt;selenium.webdriver.chrome.webdriver.WebDriver (session="1dca5c249e7bf5e0ad9bd7bf62ca70cc")&gt;
+driver_factory = &lt;function driver_factory.&lt;locals&gt;.make at 0x0000020DCB9C3100&gt;
+base_url = 'https://www.saucedemo.com'
+
+    def test_010_cart_not_shared_across_sessions(driver, driver_factory, base_url):
+        '''SW-CART-010 换会话登录后购物车应为空（同一浏览器 vs 全新会话分别观测）'''
+        # 手工那条（W2·D2）判失败：登出/重登后角标仍为 3，因为购物车存在 localStorage 的 cart-contents 里。
+        # 自动化照抄同一个断言（期望 0），不许为了变绿改成「期望 3」。两种「换会话」分别观测：
+        #   ①同一 profile：删 Cookie 后重新登录 —— 等价手工那条的做法，localStorage 仍在；
+        #   ②全新 profile：新开 driver —— 干净的浏览器配置，localStorage 为空。
+        inv = open_inv(driver, base_url)
+        for name in ('Sauce Labs Backpack', 'Sauce Labs Bike Light', 'Sauce Labs Bolt T-Shirt'):
+            inv.add_to_cart_by_name(name)
+        wait_badge(driver)
+    
+        driver.delete_all_cookies()
+        driver.get(base_url + '/')
+        LoginPage(driver, base_url).open().login('standard_user', PWD)
+        inv2 = InventoryPage(driver, base_url).wait_loaded()
+        same_profile = inv2.badge_count()
+    
+        d2 = driver_factory()
+        try:
+            LoginPage(d2, base_url).open().login('standard_user', PWD)
+            fresh = InventoryPage(d2, base_url).wait_loaded().badge_count()
+        finally:
+            d2.quit()
+        print('SW-CART-010 same_profile=%d fresh_profile=%d' % (same_profile, fresh))
+&gt;       assert same_profile == 0, ('同一 profile 删 Cookie 后重新登录：期望角标 0，实际 %d（与手工一致：cart-contents 仍在 localStorage）' % same_profile)
+E       AssertionError: 同一 profile 删 Cookie 后重新登录：期望角标 0，实际 3（与手工一致：cart-contents 仍在 localStorage）
+E       assert 3 == 0
+
+自动化\tests\test_cart.py:166: AssertionError</failure></testcase><testcase classname="自动化.tests.test_cart" name="test_011_badge_decrements_then_disappears" time="4.922" /><testcase classname="自动化.tests.test_cart" name="test_012_remove_all_from_cart_page" time="6.590" /><testcase classname="自动化.tests.test_login" name="test_001_standard_user_can_login" time="4.848" /><testcase classname="自动化.tests.test_login" name="test_002_locked_out_user_is_rejected" time="6.940" /><testcase classname="自动化.tests.test_login" name="test_003_empty_username" time="4.739" /><testcase classname="自动化.tests.test_login" name="test_004_empty_password" time="4.487" /><testcase classname="自动化.tests.test_login" name="test_005_wrong_password" time="4.461" /><testcase classname="自动化.tests.test_login" name="test_006_username_with_spaces_not_trimmed" time="4.363" /><testcase classname="自动化.tests.test_login" name="test_007_password_is_case_sensitive" time="4.533" /><testcase classname="自动化.tests.test_login" name="test_008_all_demo_accounts_share_one_password" time="157.474" /><testcase classname="自动化.tests.test_login" name="test_009_performance_glitch_user_timing" time="57.373" /><testcase classname="自动化.tests.test_login" name="test_010_visual_user_layout_matches_standard" time="7.995"><failure message="AssertionError: 购物车图标 x 期望接近 standard 的 1329.0，实际 visual 的 1143.0（standard={'x': 1329, 'y': 10, 'w': 40, 'h': 40} visual={'x': 1142.980712890625, 'y': 38.980690002441406, 'w': 40, 'h': 40}）&#10;assert 186.019287109375 &lt;= 5&#10; +  where 186.019287109375 = abs((1329 - 1142.980712890625))">driver = &lt;selenium.webdriver.chrome.webdriver.WebDriver (session="216c9443db2c886dd5282a0587654e67")&gt;
+base_url = 'https://www.saucedemo.com'
+
+    def test_010_visual_user_layout_matches_standard(driver, base_url):
+        '''SW-LOGIN-010 visual_user 的登录页与商品页布局应与 standard_user 一致'''
+        open_login(driver, base_url).login('standard_user', PWD)
+        std = InventoryPage(driver, base_url).wait_loaded().cart_rect()
+        InventoryPage(driver, base_url).logout()
+        open_login(driver, base_url).login('visual_user', PWD)
+        vis = InventoryPage(driver, base_url).wait_loaded().cart_rect()
+        print('SW-LOGIN-010 standard=%s visual=%s' % (std, vis))
+        for k in ('x', 'y', 'w', 'h'):
+&gt;           assert abs(std[k] - vis[k]) &lt;= 5, '购物车图标 %s 期望接近 standard 的 %.1f，实际 visual 的 %.1f（standard=%s visual=%s）' % (k, std[k], vis[k], std, vis)
+E           AssertionError: 购物车图标 x 期望接近 standard 的 1329.0，实际 visual 的 1143.0（standard={'x': 1329, 'y': 10, 'w': 40, 'h': 40} visual={'x': 1142.980712890625, 'y': 38.980690002441406, 'w': 40, 'h': 40}）
+E           assert 186.019287109375 &lt;= 5
+E            +  where 186.019287109375 = abs((1329 - 1142.980712890625))
+
+自动化\tests\test_login.py:149: AssertionError</failure></testcase><testcase classname="自动化.tests.test_login" name="test_011_back_after_logout_shows_no_error" time="5.408"><failure message="AssertionError: 后退后不应出现红色报错：期望无提示，实际出现 [Epic sadface: You can only access '/inventory.html' when you are logged in.]&#10;assert not True&#10; +  where True = error_displayed()&#10; +    where error_displayed = &lt;pages.login_page.LoginPage object at 0x0000020DCBE64E50&gt;.error_displayed">driver = &lt;selenium.webdriver.chrome.webdriver.WebDriver (session="2d5eaf8b5c184672d264ea195fb2204e")&gt;
+base_url = 'https://www.saucedemo.com'
+
+    def test_011_back_after_logout_shows_no_error(driver, base_url):
+        '''SW-LOGIN-011 登出后按浏览器后退键不应回到商品页'''
+        open_login(driver, base_url).login('standard_user', PWD)
+        InventoryPage(driver, base_url).wait_loaded().logout()
+        driver.back()
+        page = LoginPage(driver, base_url)
+        # 先取快照再判定：等「停在登录页」或「真的回到商品页」两种状态之一稳定下来，
+        # 然后由断言给出期望/实际。不能先等 URL 变成登录页再断言 URL 不是商品页——那是死代码，
+        # 真出现「后退回商品页」只会得到一条 20 秒的 TimeoutException，没有可读的失败信息。
+        try:
+            WebDriverWait(driver, 20).until(lambda d: d.current_url.rstrip('/') == base_url or '/inventory.html' in d.current_url)
+        except Exception as e:
+            print('SW-LOGIN-011 等状态稳定超时：%s，当前 URL=%s' % (e.__class__.__name__, driver.current_url))
+        url = driver.current_url
+        err = page.error_text(timeout=1) if page.error_displayed() else ''
+        print('SW-LOGIN-011 back_url=%s error=[%s]' % (url, err))
+        assert '/inventory.html' not in url, '后退后不得回到商品页：期望 %s（或同页被守卫拦下），实际 %s' % (base_url, url)
+&gt;       assert not page.error_displayed(), '后退后不应出现红色报错：期望无提示，实际出现 [%s]' % err
+E       AssertionError: 后退后不应出现红色报错：期望无提示，实际出现 [Epic sadface: You can only access '/inventory.html' when you are logged in.]
+E       assert not True
+E        +  where True = error_displayed()
+E        +    where error_displayed = &lt;pages.login_page.LoginPage object at 0x0000020DCBE64E50&gt;.error_displayed
+
+自动化\tests\test_login.py:169: AssertionError</failure></testcase><testcase classname="自动化.tests.test_login" name="test_012_direct_access_when_logged_in" time="4.989" /></testsuite></testsuites>
