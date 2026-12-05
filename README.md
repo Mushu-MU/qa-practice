@@ -159,10 +159,11 @@
 
 - **W5·D1（2026.12.05）把 W2 的登录用例变成自动化框架**
   - 12 条 SW-LOGIN 逐条翻译成 pytest + Selenium：10 passed / 2 failed，失败的两条与手工完全一致（SW-LOGIN-010 visual_user 布局、SW-LOGIN-011 后退报错），不是自动化引入的假失败
-  - 两遍连跑：`证据/W5D1/run-a.xml` 与 `run-b.xml`，12 条逐条判定完全相同（flaky 率 0/12），耗时 74.71s / 74.22s
+  - 两遍连跑（最终版）：`证据/W5D1/run-g.xml` 与 `run-h.xml`，12 条逐条判定完全相同（flaky 率 0/12），耗时 217.40s / 218.02s（008 要开 6 个浏览器会话，用真实步骤换稳定性）；首版 a/b 是 74.71s / 74.22s，但那版在 CI 上稳定出假失败
+  - 008 的写法改过两次：首版在同一个浏览器里先登录、`delete_all_cookies()`、再登录下一个账号——CI 上稳定让 saucedemo 的登录表单整个消失（连续 5 次红，47466517072 → 47468628767）；改成 `driver_factory` 每个账号一次干净会话后，本地 g/h 两遍逐条一致、CI 转绿。排查过程与诊断输出见 `自动化/手工vs自动.md`「一次真实 flake」
   - 纪律：无 `time.sleep`，全部显式等待；断言用原生 `assert` 并带实际值与期望值；locked_out_user 断言完整文案
   - 手工 vs 自动一致性表 12 行全一致；唯一口径差异是 SW-LOGIN-009 的耗时——手工 CDP 量到「路径 1 秒切换、主线程再堵 5 秒」，自动化里 WebDriverWait 每 0.5s 取一次 current_url，这次远程调用被主线程阻塞，于是轮询感知的切换时间变成 5.085s（见 `自动化/手工vs自动.md`）
-  - CI：`.github/workflows/ui-test.yml`（headless chrome + junit + 失败截图 artifact），门禁只允许 010/011 两条已登记缺陷失败
+  - CI：`.github/workflows/ui-test.yml`（headless chrome + junit + 失败截图 artifact），门禁只允许 010/011 两条已登记缺陷失败；最近一次绿 run：https://github.com/Mushu-MU/qa-practice/actions/runs/47470316587 （`tests=12 failed=2`，2:44）
 
 ## 说明
 
@@ -179,7 +180,10 @@
 
 - 跑 `python -m pytest 自动化/ --junitxml=证据/ui-pytest.xml`（headless chrome），失败截图随 `ui-junit-report` / `ui-failure-screenshots` 两个 artifact 上传；`自动化/gate.py` 解析 junit 做门禁。
 - 门禁口径：只允许 `test_010_visual_user_layout_matches_standard`（SW-LOGIN-010，环境预设缺陷）与 `test_011_back_after_logout_shows_no_error`（SW-LOGIN-011，路由守卫兜底文案）两条已登记失败；出现其它失败会红，这两条不再失败也会红。
-- 一次真实的红：首轮 run 47466517072 是红的，`tests=12 failed=3`——008/010 是「点击落在 React 水合之前」的空操作（截图可见表单没提交、侧边栏没关），011 才是真失败。处置是给 `submit()` / `logout()` 加「点击→验副作用→没效果重试」，不是给断言加重试；复跑 c/d 两轮 10 passed / 2 failed 且逐条一致（见 `自动化/手工vs自动.md` 与 `证据/W5D1/compare-cd.json`）。
+- 一次真实的红（连续 5 次）：首轮 run 47466517072 是 `3 failed / 9 passed`，多出来的那条固定是 008；后续 47467480187、47467759200、47468360968、47468628767 同样红。010（visual 布局）与 011（后退报错）本来就该红，是已登记缺陷；008 是本机从没复现过的假失败。
+- 排查：先按「Selenium 认为可点、React 还没水合」给 `submit()` / `logout()` 加「点击→验副作用→没效果重试」——仍红，只是报错变成「点了 3 次都没生效」。加一次性诊断（`goog:loggingPrefs` + title/innerText/根节点数）才看到失败页里 `htmlLen` 从 3294 掉到 1508、登录表单整个消失，只剩页脚。
+- 根因与处置：用例在同一个浏览器里先登录 standard_user、`delete_all_cookies()`、再登录下一个账号，「登录视图卸载 + 删 Cookie」让 SPA 停在半渲染状态——本机时序能过、CI 必现。`conftest.py` 新增 `driver_factory`，008 改成每个账号一次干净会话（手工换账号本来也是重开浏览器）；重试仍只覆盖「点击是否生效」，断言不重试。
+- 转绿：run 47470316587（head d6c9d6d）`2 failed / 10 passed in 164.68s`，`gate.py` 判「仅剩已登记缺陷 SW-LOGIN-010 / SW-LOGIN-011 失败，门禁通过」。全过程与两轮对照（`证据/W5D1/compare-gh.json`）写在 `自动化/手工vs自动.md`。
 
 ## 证据铁律
 

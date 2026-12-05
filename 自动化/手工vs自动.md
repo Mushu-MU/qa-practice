@@ -38,18 +38,25 @@
 
 ## 稳定性（W5 版的「噪声底」）
 
-连跑两遍：证据/W5D1/run-a.xml 与 证据/W5D1/run-b.xml，12 条逐条判定完全相同（10 passed / 2 failed），耗时 74.71s 与 74.22s。flaky 率 = 0/12。
+最终版连跑两遍：`证据/W5D1/run-g.xml`（217.40s）与 `run-h.xml`（218.02s），12 条逐条判定完全相同（10 passed / 2 failed），flaky 率 = 0/12；逐例对照见 `证据/W5D1/compare-gh.json`。首版（同一浏览器内删 Cookie 再登录）的两轮是 `run-a.xml` / `run-b.xml`（74.71s / 74.22s），也一致——但它们只在本机成立，见下一节。
 
-## 一次真实 flake：CI 首轮 3 failed（2026.12.05）
+## 一次真实 flake：CI 五连红，根因在用例写法（2026.12.05）
 
-- 现象：push 后 ui-test 首轮 run 47466517072 是红的，`tests=12 failed=3`——008 `TimeoutException`（等 20s 没等到错误提示）、010 `TimeoutException`（Logout 点完 URL 一直停在 /inventory.html）、011 `AssertionError`（后退后出现 Epic sadface 报错）。
-- 判据（不靠猜，看截图与日志）：008 的失败截图是「表单已填好、无任何错误提示」——表单根本没提交；010 的失败截图是「侧边栏仍开着、页面仍是商品列表」——Logout 的点击没生效。两者都是「点下去没反应」，不是产品行为变了。
-- 归因：本机同一份代码连跑 4 轮 008 都没复现；CI 是冷缓存、首屏 JS 还没水合完成时，Selenium 已经认为元素 displayed+enabled 并点了下去。点击落在水合前 → 事件处理函数还不存在 → 空操作。这类竞态在 SaaS 演示站 + 冷启动条件下才稳定复现。
-- 处置：`pages/login_page.py` 的 `submit()` 与 `pages/inventory_page.py` 的 `logout()` 改成「点击 → 等副作用（出现错误节点 / 离开登录页 / 回到登录页）→ 5s 内没效果就再点一次，最多 3 次」。不引入 `time.sleep`；重试只覆盖「点击是否生效」这一层，断言本身不重试——所以 010/011 该红还是红。
-- 复验：修复后连跑两遍 `证据/W5D1/run-c.xml`（73.40s）与 `run-d.xml`（70.55s），12 条逐条判定完全相同（10 passed / 2 failed），flaky 率仍是 0/12；逐例对照见 `证据/W5D1/compare-cd.json`。
-- 结论边界：这次改动降低的是「点击丢失」造成的假失败，没有、也不该减少真失败的判定力——011 那一条在修复后两轮里依然稳定失败。
+首版 push 后 ui-test 连续 5 次红（47466517072 → 47467480187 → 47467759200 → 47468360968 → 47468628767），每次都是 `tests=12 failed=3`，且多出来的那条固定是 008。010（visual 布局）与 011（后退报错）本来就该红，是已登记缺陷；008 是本机从没复现过的假失败。
+
+排查过程（每一步都留了证据，不靠猜）：
+
+1. 首轮 008 报 `TimeoutException`（等 20s 没等到错误提示）。失败截图是「表单已填好、无任何错误提示」——表单根本没提交。于是先假设「Selenium 认为元素可点、React 还没水合，点击落了空」，给 `submit()` / `logout()` 加了「点击→验副作用→没效果重试」。结果第二轮依旧红，只是报错变成了「点了 3 次都没生效」。
+2. 加一次性诊断（浏览器控制台日志 + readyState + DOM 规模 + 根节点数），跑第三轮：失败时 `url=/`、`title=Swag Labs`、`htmlLen=3294→1508`，页面里只剩页脚「Accepted usernames are…」，登录表单整个消失。这不是「慢」，是 saucedemo 的登录视图被卸载且没有重新挂载。
+3. 定位：这条用例在同一个浏览器里先登录 standard_user、`delete_all_cookies()`、再登录下一个账号。**登录视图卸载 + 删除 Cookie 的组合**让 SPA 停在一个半渲染状态；本机能过是因为时序恰好不同。
+
+处置：`test_008` 改成「每个账号一次干净会话」（`conftest.py` 新增 `driver_factory`，用例内 new driver、用完 quit）。手工执行这条用例时，换账号本来也是重新开浏览器——自动化就该按手工的真实步骤来，而不是为了省时间复用会话。
+
+复验：`run-g.xml` / `run-h.xml` 两遍 10 passed / 2 failed 且逐条一致（`compare-gh.json`）；CI run 47470316587 由 `gate.py` 判绿，日志 `tests=12 failed=2`、`仅剩已登记缺陷 SW-LOGIN-010 / SW-LOGIN-011 失败，门禁通过`。
+
+两条边界：①重试只覆盖「点击是否生效」这一层，断言本身不重试，所以 010/011 该红还是红；②本轮改的是环境噪声，不是放宽判据——CI 里 008 通过、010/011 稳定失败，说明 12 条用例的判定力没有被削弱。
 
 ## 稳定性（修复前后各一对）
 
-- 修复前（第一次交付）：`证据/W5D1/run-a.xml` / `run-b.xml`，10 passed / 2 failed，74.71s / 74.22s，逐条一致。
-- 修复后：`证据/W5D1/run-c.xml` / `run-d.xml`，10 passed / 2 failed，73.40s / 70.55s，逐条一致（`compare-cd.json`）。
+- 首版（同一浏览器内删 Cookie 再登录，只在本机成立）：`证据/W5D1/run-a.xml` / `run-b.xml`，10 passed / 2 failed，74.71s / 74.22s，逐条一致（`compare.json`）。
+- 最终版（每账号一次干净会话）：`证据/W5D1/run-g.xml` / `run-h.xml`，10 passed / 2 failed，217.40s / 218.02s，逐条一致（`compare-gh.json`）。两版都跑得久是因为 008 要开 6 个浏览器会话——用真实步骤换稳定性，这个代价是值的。

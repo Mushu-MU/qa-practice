@@ -1,0 +1,139 @@
+{
+  "purpose": "W5·D1 最终版（008 改为每账号一次干净会话）两遍运行逐条对照",
+  "code_note": "conftest 增加 driver_factory；test_008 每个账号 new driver；submit() 点击后等 40s 再补点一次；logout() 等 20s",
+  "runs": {
+    "g": {
+      "junit": "证据/W5D1/run-g.xml",
+      "total_s": 217.399
+    },
+    "h": {
+      "junit": "证据/W5D1/run-h.xml",
+      "total_s": 218.016
+    }
+  },
+  "verdicts_identical": true,
+  "flaky": 0,
+  "cases": [
+    {
+      "case_id": "SW-LOGIN-001",
+      "test": "自动化.tests.test_login",
+      "verdict_g": "passed",
+      "verdict_h": "passed",
+      "identical": true,
+      "time_g": 7.162,
+      "time_h": 7.022,
+      "failure_g": null
+    },
+    {
+      "case_id": "SW-LOGIN-002",
+      "test": "自动化.tests.test_login",
+      "verdict_g": "passed",
+      "verdict_h": "passed",
+      "identical": true,
+      "time_g": 4.355,
+      "time_h": 4.255,
+      "failure_g": null
+    },
+    {
+      "case_id": "SW-LOGIN-003",
+      "test": "自动化.tests.test_login",
+      "verdict_g": "passed",
+      "verdict_h": "passed",
+      "identical": true,
+      "time_g": 4.329,
+      "time_h": 4.446,
+      "failure_g": null
+    },
+    {
+      "case_id": "SW-LOGIN-004",
+      "test": "自动化.tests.test_login",
+      "verdict_g": "passed",
+      "verdict_h": "passed",
+      "identical": true,
+      "time_g": 4.246,
+      "time_h": 4.469,
+      "failure_g": null
+    },
+    {
+      "case_id": "SW-LOGIN-005",
+      "test": "自动化.tests.test_login",
+      "verdict_g": "passed",
+      "verdict_h": "passed",
+      "identical": true,
+      "time_g": 4.54,
+      "time_h": 4.558,
+      "failure_g": null
+    },
+    {
+      "case_id": "SW-LOGIN-006",
+      "test": "自动化.tests.test_login",
+      "verdict_g": "passed",
+      "verdict_h": "passed",
+      "identical": true,
+      "time_g": 4.277,
+      "time_h": 4.285,
+      "failure_g": null
+    },
+    {
+      "case_id": "SW-LOGIN-007",
+      "test": "自动化.tests.test_login",
+      "verdict_g": "passed",
+      "verdict_h": "passed",
+      "identical": true,
+      "time_g": 4.489,
+      "time_h": 4.286,
+      "failure_g": null
+    },
+    {
+      "case_id": "SW-LOGIN-008",
+      "test": "自动化.tests.test_login",
+      "verdict_g": "passed",
+      "verdict_h": "passed",
+      "identical": true,
+      "time_g": 156.541,
+      "time_h": 156.976,
+      "failure_g": null
+    },
+    {
+      "case_id": "SW-LOGIN-009",
+      "test": "自动化.tests.test_login",
+      "verdict_g": "passed",
+      "verdict_h": "passed",
+      "identical": true,
+      "time_g": 11.952,
+      "time_h": 12.07,
+      "failure_g": null
+    },
+    {
+      "case_id": "SW-LOGIN-010",
+      "test": "自动化.tests.test_login",
+      "verdict_g": "failed",
+      "verdict_h": "failed",
+      "identical": true,
+      "time_g": 5.404,
+      "time_h": 5.516,
+      "failure_g": "AssertionError: 购物车图标 x 期望接近 standard 的 1329.0，实际 visual 的 1143.0（standard={'x': 1329, 'y': 10, 'w': 40, 'h': 40} visual={'x': 1142.980712890625, 'y': 38.980690002441406, 'w': 40, 'h': 40}）&#10;assert"
+    },
+    {
+      "case_id": "SW-LOGIN-011",
+      "test": "自动化.tests.test_login",
+      "verdict_g": "failed",
+      "verdict_h": "failed",
+      "identical": true,
+      "time_g": 5.005,
+      "time_h": 4.933,
+      "failure_g": "AssertionError: 后退后不应出现红色报错，实际出现 [Epic sadface: You can only access '/inventory.html' when you are logged in.]&#10;assert not True&#10; +  where True = error_displayed()&#10; +    where error_displaye"
+    },
+    {
+      "case_id": "SW-LOGIN-012",
+      "test": "自动化.tests.test_login",
+      "verdict_g": "passed",
+      "verdict_h": "passed",
+      "identical": true,
+      "time_g": 4.72,
+      "time_h": 4.856,
+      "failure_g": null
+    }
+  ],
+  "note": "run-a/b 是修复前首版（同一浏览器内删 Cookie 再登录）；CI 5 次红到 1 次绿的过程见 自动化/手工vs自动.md"
+}
