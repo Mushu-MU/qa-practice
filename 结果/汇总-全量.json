@@ -16,6 +16,36 @@
       "little_inflight": 12.2
     },
     {
+      "label": "w4d3-cpu",
+      "threads": null,
+      "repeat": "",
+      "samples": 450529,
+      "errors": 0,
+      "error_pct": 0.0,
+      "mean_ms": 3.19,
+      "p90_ms": 4.0,
+      "p95_ms": 5.0,
+      "p99_ms": 5.0,
+      "max_ms": 27.0,
+      "throughput": 3756.5,
+      "little_inflight": 12.0
+    },
+    {
+      "label": "w4d3-long",
+      "threads": null,
+      "repeat": "",
+      "samples": 3540776,
+      "errors": 0,
+      "error_pct": 0.0,
+      "mean_ms": 3.32,
+      "p90_ms": 5.0,
+      "p95_ms": 5.0,
+      "p99_ms": 5.0,
+      "max_ms": 26.0,
+      "throughput": 3934.5,
+      "little_inflight": 13.1
+    },
+    {
       "label": "w4d2-1-a",
       "threads": 1,
       "repeat": "a",
