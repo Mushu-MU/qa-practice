@@ -28,7 +28,14 @@ def diag(driver, tag):
         logs = [e['message'][:160] for e in driver.get_log('browser')][-3:]
     except Exception as exc:  # noqa: BLE001
         logs = ['no-log:%s' % exc]
-    print('DIAG[%s] url=%s ready=%s errNodes=%d htmlLen=%d logs=%s' % (tag, driver.current_url, ready, err_nodes, html_len, logs))
+    try:
+        title = driver.title
+        text = driver.execute_script('return (document.body && document.body.innerText || "").slice(0, 160)')
+        roots = driver.execute_script('return document.querySelectorAll("#root, [data-test=login-button], [data-test=inventory-list]").length')
+    except Exception as exc:  # noqa: BLE001
+        title, text, roots = 'ERR:%s' % exc, '', -1
+    print('DIAG[%s] url=%s ready=%s errNodes=%d htmlLen=%d title=%s roots=%d text=%s logs=%s' % (
+        tag, driver.current_url, ready, err_nodes, html_len, title, roots, text.replace(chr(10), ' / '), logs))
 
 
 def open_login(driver, base_url):
