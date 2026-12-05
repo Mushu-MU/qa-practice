@@ -169,8 +169,44 @@ class InventoryPage:
             except TimeoutException:
                 last = self._row_button_text(name)
                 continue
+        self._dump_click_debug(name, want, last)
         raise AssertionError('点 [%s] 的按钮 %d 次都没生效（每次等 %ds）：期望按钮变为 [%s]，实际 [%s]'
                              % (name, attempts, effect_timeout, want, last))
+
+    def _dump_click_debug(self, name, want, last):
+        '''点击连续失效时把现场打到 stdout（pytest 失败时会带进 Captured stdout，CI 日志里可直接读）。'''
+        try:
+            btn = self._item_row(name).find_element(By.CSS_SELECTOR, 'button')
+            info = self.d.execute_script("""
+                const e = arguments[0];
+                const r = e.getBoundingClientRect();
+                const x = r.left + r.width / 2, y = r.top + r.height / 2;
+                const top = document.elementFromPoint(x, y);
+                return {
+                  rect: [r.x, r.y, r.width, r.height],
+                  center: [x, y],
+                  hit: top ? top.tagName + '.' + (top.className || '') : null,
+                  hitText: top ? (top.innerText || '').slice(0, 30) : null,
+                  scrollY: window.scrollY, innerH: window.innerHeight,
+                  docH: document.documentElement.scrollHeight,
+                  ready: document.readyState,
+                };
+            """, btn)
+            print('CLICKDEBUG[%s] last=%r info=%s' % (name, last, info))
+            js_before = self._row_button_text(name)
+            self.d.execute_script('arguments[0].click()', btn)
+            try:
+                WebDriverWait(self.d, 5).until(lambda d: self._row_button_text(name) != js_before)
+                print('CLICKDEBUG[%s] js_click=works' % name)
+            except TimeoutException:
+                print('CLICKDEBUG[%s] js_click=noeffect' % name)
+            try:
+                for entry in (self.d.get_log('browser') or [])[-5:]:
+                    print('CONSOLE %s %s' % (entry.get('level'), entry.get('message')[:200]))
+            except Exception as exc:
+                print('CONSOLE unavailable: %r' % (exc,))
+        except Exception as exc:
+            print('CLICKDEBUG failed: %r' % (exc,))
 
     def badge_count(self):
         '''角标数字；没有角标（0 件）时返回 0。'''

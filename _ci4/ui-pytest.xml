@@ -1,0 +1,370 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="10" skipped="0" tests="28" time="399.175" timestamp="2026-12-05T06:14:06.660865+00:00" hostname="ip-10-0-136-229"><testcase classname="自动化.tests.test_cart" name="test_001_inventory_structure" time="10.220" /><testcase classname="自动化.tests.test_cart" name="test_002_sort_name_a_to_z" time="1.251" /><testcase classname="自动化.tests.test_cart" name="test_003_sort_name_z_to_a" time="1.249" /><testcase classname="自动化.tests.test_cart" name="test_004_sort_price_low_to_high" time="1.256" /><testcase classname="自动化.tests.test_cart" name="test_005_sort_price_high_to_low" time="1.264" /><testcase classname="自动化.tests.test_cart" name="test_006_sort_toggle_is_stable" time="1.462" /><testcase classname="自动化.tests.test_cart" name="test_007_badge_is_one_after_one_add[standard_user]" time="47.653"><failure message="AssertionError: 点 [Sauce Labs Backpack] 的按钮 3 次都没生效（每次等 15s）：期望按钮变为 [Remove]，实际 [Add to cart]">driver = &lt;selenium.webdriver.chrome.webdriver.WebDriver (session="09aea20f466f2804a72ca7bce8528aaf")&gt;
+base_url = 'https://www.saucedemo.com', user = 'standard_user'
+
+    @pytest.mark.parametrize('user', LOGIN_ACCOUNTS, ids=LOGIN_ACCOUNTS)
+    def test_007_badge_is_one_after_one_add(driver, base_url, user):
+        '''SW-CART-007 各账号加入 1 件商品后角标都是 1'''
+        inv = open_inv(driver, base_url, user)
+&gt;       inv.add_to_cart_by_name('Sauce Labs Backpack')
+
+自动化/tests/test_cart.py:114: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+自动化/pages/inventory_page.py:144: in add_to_cart_by_name
+    return self._click_row_button(name, want='Remove')
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;pages.inventory_page.InventoryPage object at 0x7ef398444a10&gt;
+name = 'Sauce Labs Backpack', want = 'Remove', attempts = 3, effect_timeout = 15
+
+    def _click_row_button(self, name, want, attempts=3, effect_timeout=15):
+        '''点行内按钮 → 等按钮文案变成 want → 没变就重试（只重试「点击是否生效」，不重试断言）。
+    
+        CI 实测（run 47481275065）：008/009/011/012 里连点 3~6 次 Add to cart，CI 上若干次点击被丢弃，
+        角标一直不出现；本机 3 轮全过。和登录按钮是同一类问题——React 渲染完到事件真正挂上之间有空窗。
+        所以每次点击都要验证副作用，失败信息写清点了几次、每次等了多久。
+        '''
+        last = None
+        for i in range(attempts):
+            btn = self._item_row(name).find_element(By.CSS_SELECTOR, 'button')
+            self.d.execute_script("arguments[0].scrollIntoView({block: 'center'})", btn)
+            self._settle_rect(btn)
+            btn.click()
+            try:
+                WebDriverWait(self.d, effect_timeout).until(lambda d: self._row_button_text(name) == want)
+                return self
+            except TimeoutException:
+                last = self._row_button_text(name)
+                continue
+&gt;       raise AssertionError('点 [%s] 的按钮 %d 次都没生效（每次等 %ds）：期望按钮变为 [%s]，实际 [%s]'
+                             % (name, attempts, effect_timeout, want, last))
+E       AssertionError: 点 [Sauce Labs Backpack] 的按钮 3 次都没生效（每次等 15s）：期望按钮变为 [Remove]，实际 [Add to cart]
+
+自动化/pages/inventory_page.py:172: AssertionError</failure></testcase><testcase classname="自动化.tests.test_cart" name="test_007_badge_is_one_after_one_add[problem_user]" time="47.543"><failure message="AssertionError: 点 [Sauce Labs Backpack] 的按钮 3 次都没生效（每次等 15s）：期望按钮变为 [Remove]，实际 [Add to cart]">driver = &lt;selenium.webdriver.chrome.webdriver.WebDriver (session="e64540f22d3e40b58e09d51bd8f2e170")&gt;
+base_url = 'https://www.saucedemo.com', user = 'problem_user'
+
+    @pytest.mark.parametrize('user', LOGIN_ACCOUNTS, ids=LOGIN_ACCOUNTS)
+    def test_007_badge_is_one_after_one_add(driver, base_url, user):
+        '''SW-CART-007 各账号加入 1 件商品后角标都是 1'''
+        inv = open_inv(driver, base_url, user)
+&gt;       inv.add_to_cart_by_name('Sauce Labs Backpack')
+
+自动化/tests/test_cart.py:114: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+自动化/pages/inventory_page.py:144: in add_to_cart_by_name
+    return self._click_row_button(name, want='Remove')
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;pages.inventory_page.InventoryPage object at 0x7ef398438490&gt;
+name = 'Sauce Labs Backpack', want = 'Remove', attempts = 3, effect_timeout = 15
+
+    def _click_row_button(self, name, want, attempts=3, effect_timeout=15):
+        '''点行内按钮 → 等按钮文案变成 want → 没变就重试（只重试「点击是否生效」，不重试断言）。
+    
+        CI 实测（run 47481275065）：008/009/011/012 里连点 3~6 次 Add to cart，CI 上若干次点击被丢弃，
+        角标一直不出现；本机 3 轮全过。和登录按钮是同一类问题——React 渲染完到事件真正挂上之间有空窗。
+        所以每次点击都要验证副作用，失败信息写清点了几次、每次等了多久。
+        '''
+        last = None
+        for i in range(attempts):
+            btn = self._item_row(name).find_element(By.CSS_SELECTOR, 'button')
+            self.d.execute_script("arguments[0].scrollIntoView({block: 'center'})", btn)
+            self._settle_rect(btn)
+            btn.click()
+            try:
+                WebDriverWait(self.d, effect_timeout).until(lambda d: self._row_button_text(name) == want)
+                return self
+            except TimeoutException:
+                last = self._row_button_text(name)
+                continue
+&gt;       raise AssertionError('点 [%s] 的按钮 %d 次都没生效（每次等 %ds）：期望按钮变为 [%s]，实际 [%s]'
+                             % (name, attempts, effect_timeout, want, last))
+E       AssertionError: 点 [Sauce Labs Backpack] 的按钮 3 次都没生效（每次等 15s）：期望按钮变为 [Remove]，实际 [Add to cart]
+
+自动化/pages/inventory_page.py:172: AssertionError</failure></testcase><testcase classname="自动化.tests.test_cart" name="test_007_badge_is_one_after_one_add[performance_glitch_user]" time="52.495"><failure message="AssertionError: 点 [Sauce Labs Backpack] 的按钮 3 次都没生效（每次等 15s）：期望按钮变为 [Remove]，实际 [Add to cart]">driver = &lt;selenium.webdriver.chrome.webdriver.WebDriver (session="2205e4470f6ac382d90bcd0d3b56e293")&gt;
+base_url = 'https://www.saucedemo.com', user = 'performance_glitch_user'
+
+    @pytest.mark.parametrize('user', LOGIN_ACCOUNTS, ids=LOGIN_ACCOUNTS)
+    def test_007_badge_is_one_after_one_add(driver, base_url, user):
+        '''SW-CART-007 各账号加入 1 件商品后角标都是 1'''
+        inv = open_inv(driver, base_url, user)
+&gt;       inv.add_to_cart_by_name('Sauce Labs Backpack')
+
+自动化/tests/test_cart.py:114: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+自动化/pages/inventory_page.py:144: in add_to_cart_by_name
+    return self._click_row_button(name, want='Remove')
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;pages.inventory_page.InventoryPage object at 0x7ef398456c90&gt;
+name = 'Sauce Labs Backpack', want = 'Remove', attempts = 3, effect_timeout = 15
+
+    def _click_row_button(self, name, want, attempts=3, effect_timeout=15):
+        '''点行内按钮 → 等按钮文案变成 want → 没变就重试（只重试「点击是否生效」，不重试断言）。
+    
+        CI 实测（run 47481275065）：008/009/011/012 里连点 3~6 次 Add to cart，CI 上若干次点击被丢弃，
+        角标一直不出现；本机 3 轮全过。和登录按钮是同一类问题——React 渲染完到事件真正挂上之间有空窗。
+        所以每次点击都要验证副作用，失败信息写清点了几次、每次等了多久。
+        '''
+        last = None
+        for i in range(attempts):
+            btn = self._item_row(name).find_element(By.CSS_SELECTOR, 'button')
+            self.d.execute_script("arguments[0].scrollIntoView({block: 'center'})", btn)
+            self._settle_rect(btn)
+            btn.click()
+            try:
+                WebDriverWait(self.d, effect_timeout).until(lambda d: self._row_button_text(name) == want)
+                return self
+            except TimeoutException:
+                last = self._row_button_text(name)
+                continue
+&gt;       raise AssertionError('点 [%s] 的按钮 %d 次都没生效（每次等 %ds）：期望按钮变为 [%s]，实际 [%s]'
+                             % (name, attempts, effect_timeout, want, last))
+E       AssertionError: 点 [Sauce Labs Backpack] 的按钮 3 次都没生效（每次等 15s）：期望按钮变为 [Remove]，实际 [Add to cart]
+
+自动化/pages/inventory_page.py:172: AssertionError</failure></testcase><testcase classname="自动化.tests.test_cart" name="test_007_badge_is_one_after_one_add[error_user]" time="47.512"><failure message="AssertionError: 点 [Sauce Labs Backpack] 的按钮 3 次都没生效（每次等 15s）：期望按钮变为 [Remove]，实际 [Add to cart]">driver = &lt;selenium.webdriver.chrome.webdriver.WebDriver (session="5c04ed59072be47ac7feb311577f9563")&gt;
+base_url = 'https://www.saucedemo.com', user = 'error_user'
+
+    @pytest.mark.parametrize('user', LOGIN_ACCOUNTS, ids=LOGIN_ACCOUNTS)
+    def test_007_badge_is_one_after_one_add(driver, base_url, user):
+        '''SW-CART-007 各账号加入 1 件商品后角标都是 1'''
+        inv = open_inv(driver, base_url, user)
+&gt;       inv.add_to_cart_by_name('Sauce Labs Backpack')
+
+自动化/tests/test_cart.py:114: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+自动化/pages/inventory_page.py:144: in add_to_cart_by_name
+    return self._click_row_button(name, want='Remove')
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;pages.inventory_page.InventoryPage object at 0x7ef39847bfd0&gt;
+name = 'Sauce Labs Backpack', want = 'Remove', attempts = 3, effect_timeout = 15
+
+    def _click_row_button(self, name, want, attempts=3, effect_timeout=15):
+        '''点行内按钮 → 等按钮文案变成 want → 没变就重试（只重试「点击是否生效」，不重试断言）。
+    
+        CI 实测（run 47481275065）：008/009/011/012 里连点 3~6 次 Add to cart，CI 上若干次点击被丢弃，
+        角标一直不出现；本机 3 轮全过。和登录按钮是同一类问题——React 渲染完到事件真正挂上之间有空窗。
+        所以每次点击都要验证副作用，失败信息写清点了几次、每次等了多久。
+        '''
+        last = None
+        for i in range(attempts):
+            btn = self._item_row(name).find_element(By.CSS_SELECTOR, 'button')
+            self.d.execute_script("arguments[0].scrollIntoView({block: 'center'})", btn)
+            self._settle_rect(btn)
+            btn.click()
+            try:
+                WebDriverWait(self.d, effect_timeout).until(lambda d: self._row_button_text(name) == want)
+                return self
+            except TimeoutException:
+                last = self._row_button_text(name)
+                continue
+&gt;       raise AssertionError('点 [%s] 的按钮 %d 次都没生效（每次等 %ds）：期望按钮变为 [%s]，实际 [%s]'
+                             % (name, attempts, effect_timeout, want, last))
+E       AssertionError: 点 [Sauce Labs Backpack] 的按钮 3 次都没生效（每次等 15s）：期望按钮变为 [Remove]，实际 [Add to cart]
+
+自动化/pages/inventory_page.py:172: AssertionError</failure></testcase><testcase classname="自动化.tests.test_cart" name="test_007_badge_is_one_after_one_add[visual_user]" time="48.006"><failure message="AssertionError: 点 [Sauce Labs Backpack] 的按钮 3 次都没生效（每次等 15s）：期望按钮变为 [Remove]，实际 [Add to cart]">driver = &lt;selenium.webdriver.chrome.webdriver.WebDriver (session="049af366bf3d8a02da7587449c87fcbd")&gt;
+base_url = 'https://www.saucedemo.com', user = 'visual_user'
+
+    @pytest.mark.parametrize('user', LOGIN_ACCOUNTS, ids=LOGIN_ACCOUNTS)
+    def test_007_badge_is_one_after_one_add(driver, base_url, user):
+        '''SW-CART-007 各账号加入 1 件商品后角标都是 1'''
+        inv = open_inv(driver, base_url, user)
+&gt;       inv.add_to_cart_by_name('Sauce Labs Backpack')
+
+自动化/tests/test_cart.py:114: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+自动化/pages/inventory_page.py:144: in add_to_cart_by_name
+    return self._click_row_button(name, want='Remove')
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;pages.inventory_page.InventoryPage object at 0x7ef39842b150&gt;
+name = 'Sauce Labs Backpack', want = 'Remove', attempts = 3, effect_timeout = 15
+
+    def _click_row_button(self, name, want, attempts=3, effect_timeout=15):
+        '''点行内按钮 → 等按钮文案变成 want → 没变就重试（只重试「点击是否生效」，不重试断言）。
+    
+        CI 实测（run 47481275065）：008/009/011/012 里连点 3~6 次 Add to cart，CI 上若干次点击被丢弃，
+        角标一直不出现；本机 3 轮全过。和登录按钮是同一类问题——React 渲染完到事件真正挂上之间有空窗。
+        所以每次点击都要验证副作用，失败信息写清点了几次、每次等了多久。
+        '''
+        last = None
+        for i in range(attempts):
+            btn = self._item_row(name).find_element(By.CSS_SELECTOR, 'button')
+            self.d.execute_script("arguments[0].scrollIntoView({block: 'center'})", btn)
+            self._settle_rect(btn)
+            btn.click()
+            try:
+                WebDriverWait(self.d, effect_timeout).until(lambda d: self._row_button_text(name) == want)
+                return self
+            except TimeoutException:
+                last = self._row_button_text(name)
+                continue
+&gt;       raise AssertionError('点 [%s] 的按钮 %d 次都没生效（每次等 %ds）：期望按钮变为 [%s]，实际 [%s]'
+                             % (name, attempts, effect_timeout, want, last))
+E       AssertionError: 点 [Sauce Labs Backpack] 的按钮 3 次都没生效（每次等 15s）：期望按钮变为 [Remove]，实际 [Add to cart]
+
+自动化/pages/inventory_page.py:172: AssertionError</failure></testcase><testcase classname="自动化.tests.test_cart" name="test_008_badge_counts_three" time="47.496"><failure message="AssertionError: 点 [Sauce Labs Backpack] 的按钮 3 次都没生效（每次等 15s）：期望按钮变为 [Remove]，实际 [Add to cart]">driver = &lt;selenium.webdriver.chrome.webdriver.WebDriver (session="40c3d7f2516a6311c21602a0317cec02")&gt;
+base_url = 'https://www.saucedemo.com'
+
+    def test_008_badge_counts_three(driver, base_url):
+        '''SW-CART-008 加入 3 件商品后角标为 3'''
+        inv = open_inv(driver, base_url)
+        for name in ('Sauce Labs Backpack', 'Sauce Labs Bike Light', 'Sauce Labs Bolt T-Shirt'):
+&gt;           inv.add_to_cart_by_name(name)
+
+自动化/tests/test_cart.py:124: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+自动化/pages/inventory_page.py:144: in add_to_cart_by_name
+    return self._click_row_button(name, want='Remove')
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;pages.inventory_page.InventoryPage object at 0x7ef39841b210&gt;
+name = 'Sauce Labs Backpack', want = 'Remove', attempts = 3, effect_timeout = 15
+
+    def _click_row_button(self, name, want, attempts=3, effect_timeout=15):
+        '''点行内按钮 → 等按钮文案变成 want → 没变就重试（只重试「点击是否生效」，不重试断言）。
+    
+        CI 实测（run 47481275065）：008/009/011/012 里连点 3~6 次 Add to cart，CI 上若干次点击被丢弃，
+        角标一直不出现；本机 3 轮全过。和登录按钮是同一类问题——React 渲染完到事件真正挂上之间有空窗。
+        所以每次点击都要验证副作用，失败信息写清点了几次、每次等了多久。
+        '''
+        last = None
+        for i in range(attempts):
+            btn = self._item_row(name).find_element(By.CSS_SELECTOR, 'button')
+            self.d.execute_script("arguments[0].scrollIntoView({block: 'center'})", btn)
+            self._settle_rect(btn)
+            btn.click()
+            try:
+                WebDriverWait(self.d, effect_timeout).until(lambda d: self._row_button_text(name) == want)
+                return self
+            except TimeoutException:
+                last = self._row_button_text(name)
+                continue
+&gt;       raise AssertionError('点 [%s] 的按钮 %d 次都没生效（每次等 %ds）：期望按钮变为 [%s]，实际 [%s]'
+                             % (name, attempts, effect_timeout, want, last))
+E       AssertionError: 点 [Sauce Labs Backpack] 的按钮 3 次都没生效（每次等 15s）：期望按钮变为 [Remove]，实际 [Add to cart]
+
+自动化/pages/inventory_page.py:172: AssertionError</failure></testcase><testcase classname="自动化.tests.test_cart" name="test_009_badge_survives_refresh" time="47.516"><failure message="AssertionError: 点 [Sauce Labs Backpack] 的按钮 3 次都没生效（每次等 15s）：期望按钮变为 [Remove]，实际 [Add to cart]">driver = &lt;selenium.webdriver.chrome.webdriver.WebDriver (session="2ac1917731893b13d3d8718df93fa9d9")&gt;
+base_url = 'https://www.saucedemo.com'
+
+    def test_009_badge_survives_refresh(driver, base_url):
+        '''SW-CART-009 刷新商品页后角标仍为 3'''
+        inv = open_inv(driver, base_url)
+        for name in ('Sauce Labs Backpack', 'Sauce Labs Bike Light', 'Sauce Labs Bolt T-Shirt'):
+&gt;           inv.add_to_cart_by_name(name)
+
+自动化/tests/test_cart.py:134: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+自动化/pages/inventory_page.py:144: in add_to_cart_by_name
+    return self._click_row_button(name, want='Remove')
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;pages.inventory_page.InventoryPage object at 0x7ef398293310&gt;
+name = 'Sauce Labs Backpack', want = 'Remove', attempts = 3, effect_timeout = 15
+
+    def _click_row_button(self, name, want, attempts=3, effect_timeout=15):
+        '''点行内按钮 → 等按钮文案变成 want → 没变就重试（只重试「点击是否生效」，不重试断言）。
+    
+        CI 实测（run 47481275065）：008/009/011/012 里连点 3~6 次 Add to cart，CI 上若干次点击被丢弃，
+        角标一直不出现；本机 3 轮全过。和登录按钮是同一类问题——React 渲染完到事件真正挂上之间有空窗。
+        所以每次点击都要验证副作用，失败信息写清点了几次、每次等了多久。
+        '''
+        last = None
+        for i in range(attempts):
+            btn = self._item_row(name).find_element(By.CSS_SELECTOR, 'button')
+            self.d.execute_script("arguments[0].scrollIntoView({block: 'center'})", btn)
+            self._settle_rect(btn)
+            btn.click()
+            try:
+                WebDriverWait(self.d, effect_timeout).until(lambda d: self._row_button_text(name) == want)
+                return self
+            except TimeoutException:
+                last = self._row_button_text(name)
+                continue
+&gt;       raise AssertionError('点 [%s] 的按钮 %d 次都没生效（每次等 %ds）：期望按钮变为 [%s]，实际 [%s]'
+                             % (name, attempts, effect_timeout, want, last))
+E       AssertionError: 点 [Sauce Labs Backpack] 的按钮 3 次都没生效（每次等 15s）：期望按钮变为 [Remove]，实际 [Add to cart]
+
+自动化/pages/inventory_page.py:172: AssertionError</failure></testcase><testcase classname="自动化.tests.test_cart" name="test_010_cart_not_shared_across_sessions" time="3.591"><failure message="AssertionError: 同一 profile 删 Cookie 后重新登录：期望角标 0，实际 3（与手工一致：cart-contents 仍在 localStorage）&#10;assert 3 == 0">driver = &lt;selenium.webdriver.chrome.webdriver.WebDriver (session="59e3c4c7456410b6634eb83a21caf39e")&gt;
+driver_factory = &lt;function driver_factory.&lt;locals&gt;.make at 0x7ef3983b1ee0&gt;
+base_url = 'https://www.saucedemo.com'
+
+    def test_010_cart_not_shared_across_sessions(driver, driver_factory, base_url):
+        '''SW-CART-010 换会话登录后购物车应为空（同一浏览器 vs 全新会话分别观测）'''
+        # 手工那条（W2·D2）判失败：登出/重登后角标仍为 3，因为购物车存在 localStorage 的 cart-contents 里。
+        # 自动化照抄同一个断言（期望 0），不许为了变绿改成「期望 3」。两种「换会话」分别观测：
+        #   ①同一 profile：删 Cookie 后重新登录 —— 等价手工那条的做法，localStorage 仍在；
+        #   ②全新 profile：新开 driver —— 干净的浏览器配置，localStorage 为空。
+        inv = open_inv(driver, base_url)
+        for name in ('Sauce Labs Backpack', 'Sauce Labs Bike Light', 'Sauce Labs Bolt T-Shirt'):
+            inv.add_to_cart_by_name(name)
+        wait_badge(driver)
+    
+        driver.delete_all_cookies()
+        driver.get(base_url + '/')
+        LoginPage(driver, base_url).open().login('standard_user', PWD)
+        inv2 = InventoryPage(driver, base_url).wait_loaded()
+        same_profile = inv2.badge_count()
+    
+        d2 = driver_factory()
+        try:
+            LoginPage(d2, base_url).open().login('standard_user', PWD)
+            fresh = InventoryPage(d2, base_url).wait_loaded().badge_count()
+        finally:
+            d2.quit()
+        print('SW-CART-010 same_profile=%d fresh_profile=%d' % (same_profile, fresh))
+&gt;       assert same_profile == 0, ('同一 profile 删 Cookie 后重新登录：期望角标 0，实际 %d（与手工一致：cart-contents 仍在 localStorage）' % same_profile)
+E       AssertionError: 同一 profile 删 Cookie 后重新登录：期望角标 0，实际 3（与手工一致：cart-contents 仍在 localStorage）
+E       assert 3 == 0
+
+自动化/tests/test_cart.py:166: AssertionError</failure></testcase><testcase classname="自动化.tests.test_cart" name="test_011_badge_decrements_then_disappears" time="2.977" /><testcase classname="自动化.tests.test_cart" name="test_012_remove_all_from_cart_page" time="3.619" /><testcase classname="自动化.tests.test_login" name="test_001_standard_user_can_login" time="1.201" /><testcase classname="自动化.tests.test_login" name="test_002_locked_out_user_is_rejected" time="1.134" /><testcase classname="自动化.tests.test_login" name="test_003_empty_username" time="1.088" /><testcase classname="自动化.tests.test_login" name="test_004_empty_password" time="1.085" /><testcase classname="自动化.tests.test_login" name="test_005_wrong_password" time="1.135" /><testcase classname="自动化.tests.test_login" name="test_006_username_with_spaces_not_trimmed" time="1.119" /><testcase classname="自动化.tests.test_login" name="test_007_password_is_case_sensitive" time="1.115" /><testcase classname="自动化.tests.test_login" name="test_008_all_demo_accounts_share_one_password" time="12.030" /><testcase classname="自动化.tests.test_login" name="test_009_performance_glitch_user_timing" time="7.364" /><testcase classname="自动化.tests.test_login" name="test_010_visual_user_layout_matches_standard" time="2.212"><failure message="AssertionError: 购物车图标 x 期望接近 standard 的 1351.0，实际 visual 的 1165.0（standard={'x': 1351, 'y': 10, 'w': 40, 'h': 40} visual={'x': 1164.980712890625, 'y': 38.980690002441406, 'w': 40, 'h': 40}）&#10;assert 186.019287109375 &lt;= 5&#10; +  where 186.019287109375 = abs((1351 - 1164.980712890625))">driver = &lt;selenium.webdriver.chrome.webdriver.WebDriver (session="889cc14639a7ec63a5872182634acb00")&gt;
+base_url = 'https://www.saucedemo.com'
+
+    def test_010_visual_user_layout_matches_standard(driver, base_url):
+        '''SW-LOGIN-010 visual_user 的登录页与商品页布局应与 standard_user 一致'''
+        open_login(driver, base_url).login('standard_user', PWD)
+        std = InventoryPage(driver, base_url).wait_loaded().cart_rect()
+        InventoryPage(driver, base_url).logout()
+        open_login(driver, base_url).login('visual_user', PWD)
+        vis = InventoryPage(driver, base_url).wait_loaded().cart_rect()
+        print('SW-LOGIN-010 standard=%s visual=%s' % (std, vis))
+        for k in ('x', 'y', 'w', 'h'):
+&gt;           assert abs(std[k] - vis[k]) &lt;= 5, '购物车图标 %s 期望接近 standard 的 %.1f，实际 visual 的 %.1f（standard=%s visual=%s）' % (k, std[k], vis[k], std, vis)
+E           AssertionError: 购物车图标 x 期望接近 standard 的 1351.0，实际 visual 的 1165.0（standard={'x': 1351, 'y': 10, 'w': 40, 'h': 40} visual={'x': 1164.980712890625, 'y': 38.980690002441406, 'w': 40, 'h': 40}）
+E           assert 186.019287109375 &lt;= 5
+E            +  where 186.019287109375 = abs((1351 - 1164.980712890625))
+
+自动化/tests/test_login.py:149: AssertionError</failure></testcase><testcase classname="自动化.tests.test_login" name="test_011_back_after_logout_shows_no_error" time="2.032"><failure message="AssertionError: 后退后不应出现红色报错：期望无提示，实际出现 [Epic sadface: You can only access '/inventory.html' when you are logged in.]&#10;assert not True&#10; +  where True = error_displayed()&#10; +    where error_displayed = &lt;pages.login_page.LoginPage object at 0x7ef39843a8d0&gt;.error_displayed">driver = &lt;selenium.webdriver.chrome.webdriver.WebDriver (session="94e520e3f28dbb1c5bba0b2fdb08840c")&gt;
+base_url = 'https://www.saucedemo.com'
+
+    def test_011_back_after_logout_shows_no_error(driver, base_url):
+        '''SW-LOGIN-011 登出后按浏览器后退键不应回到商品页'''
+        open_login(driver, base_url).login('standard_user', PWD)
+        InventoryPage(driver, base_url).wait_loaded().logout()
+        driver.back()
+        page = LoginPage(driver, base_url)
+        # 先取快照再判定：等「停在登录页」或「真的回到商品页」两种状态之一稳定下来，
+        # 然后由断言给出期望/实际。不能先等 URL 变成登录页再断言 URL 不是商品页——那是死代码，
+        # 真出现「后退回商品页」只会得到一条 20 秒的 TimeoutException，没有可读的失败信息。
+        try:
+            WebDriverWait(driver, 20).until(lambda d: d.current_url.rstrip('/') == base_url or '/inventory.html' in d.current_url)
+        except Exception as e:
+            print('SW-LOGIN-011 等状态稳定超时：%s，当前 URL=%s' % (e.__class__.__name__, driver.current_url))
+        url = driver.current_url
+        err = page.error_text(timeout=1) if page.error_displayed() else ''
+        print('SW-LOGIN-011 back_url=%s error=[%s]' % (url, err))
+        assert '/inventory.html' not in url, '后退后不得回到商品页：期望 %s（或同页被守卫拦下），实际 %s' % (base_url, url)
+&gt;       assert not page.error_displayed(), '后退后不应出现红色报错：期望无提示，实际出现 [%s]' % err
+E       AssertionError: 后退后不应出现红色报错：期望无提示，实际出现 [Epic sadface: You can only access '/inventory.html' when you are logged in.]
+E       assert not True
+E        +  where True = error_displayed()
+E        +    where error_displayed = &lt;pages.login_page.LoginPage object at 0x7ef39843a8d0&gt;.error_displayed
+
+自动化/tests/test_login.py:169: AssertionError</failure></testcase><testcase classname="自动化.tests.test_login" name="test_012_direct_access_when_logged_in" time="1.787" /></testsuite></testsuites>
