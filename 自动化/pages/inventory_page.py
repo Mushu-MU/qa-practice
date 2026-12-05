@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 from selenium.webdriver.common.action_chains import ActionChains
 from selenium.webdriver.common.by import By
+from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.common.exceptions import TimeoutException
@@ -198,12 +199,12 @@ class InventoryPage:
                 name, last, selenium.__version__, self.d.capabilities.get('browserVersion'),
                 self.d.execute_script('return window.devicePixelRatio'), info))
             before = self._row_button_text(name)
+            btn.send_keys(Keys.ENTER)
             try:
-                ActionChains(self.d).move_to_element(btn).pause(0.3).click().perform()
                 WebDriverWait(self.d, 5).until(lambda d: self._row_button_text(name) != before)
-                print('CLICKDEBUG[%s] actionchains_click=works' % name)
+                print('CLICKDEBUG[%s] enter_key=works' % name)
             except TimeoutException:
-                print('CLICKDEBUG[%s] actionchains_click=noeffect' % name)
+                print('CLICKDEBUG[%s] enter_key=noeffect' % name)
             js_before = self._row_button_text(name)
             self.d.execute_script('arguments[0].click()', btn)
             try:
