@@ -50,6 +50,9 @@
 | `结果/` | 压测证据：`w4d1-{10,50,100,d50}.jtl.gz`（解压后与原始 .jtl 字节一致）+ `report-*/statistics.json` + `汇总.json` + D2 的 `汇总-全量.json`、`长稳-采样.csv`、`长稳-窗口统计.csv`、`CPU校准-采样.csv`、`CPU校准-窗口统计.csv`；原始 jtl 与 HTML 报告按 .gitignore 不入库，可用 -e -o 重建 |
 | `校验用例表.py` | 用例表自检：编号唯一、执行结果非空、截图引用与编号一一对应；截图按「文件数 / 去重后画面数」两个数报 |
 | `自动化/` | W5·D1 UI 自动化框架：`conftest.py`（--browser / --base-url、失败截图、driver 函数级隔离）、`pages/` 四个 Page Object（定位优先 data-test；菜单按钮站内无 data-test，退回固定 ID 并在代码里注明）、`tests/test_login.py`（12 条 SW-LOGIN，docstring 第一行写用例编号）、`gate.py`（双向门禁） |
+| `自动化/probes/probe_problem_user.py` | DEF-S1-03 复现探针：对 standard_user / problem_user 各跑三种写法（快速 send_keys / 每字符 0.4 秒慢速 / 原生 setter），证明「写入不全」与输入速度无关，而是两个字段绑定写串；结果落 `证据/W5D3/probe-problem-user.json` |
+| `脚本存档/` | 早期一次性脚本（`_write_def_sheet.py` 写测试用例表、`_write_petstore_sheet.py` 把预期与实测合并进 petstore sheet），不进 pytest/CI 流程，保留只为可追溯 |
+| `证据/ci-logs/` | 早期 CI 的 junit（`ci4-ui-pytest.xml` / `ci5-ui-pytest.xml`），原先散在根目录 `_ci4/`、`_ci5/` |
 | `自动化/手工vs自动.md` | 12 条手工结果 vs 自动化结果逐条对照（一致 12/12），含 SW-LOGIN-009 两种计时口径为何不同 |
 | `证据/W5D1/` | UI 自动化证据：`run-a.xml` / `run-b.xml`（两遍 junit，逐条判定相同）+ `compare.json`（逐例对照表） |
 
@@ -180,7 +183,7 @@
   - 第一段（提交 dbcdd37）修 5 处：购物车 011 的「先等状态成立再断言」改成先取快照再判定、010 断言换序（先断「全新 profile 是 0」那条不会失败的）、012 不再直接摸页面对象的 `driver`（改调 `CartPage.has_continue_shopping()`）、README 的「最新一次绿 run」改成写死 commit 与 run id、`手工vs自动.md` 补一句本机 435s / CI 68s 的墙钟差异原因
   - 第二段 `自动化/tests/test_checkout.py`：SW-CHECKOUT-001~012 逐条翻译，另加 013（problem_user 全链路）与 014（performance_glitch_user 全链路计时）。金额一律转整数分再比（`Σ单价 == 小计`、`小计 + 税 == 总计`），First/Last/Postal 分别留空各断完整文案，不许「先等状态再断状态」，换会话用 `driver_factory`
   - 010 空车下单：W2 手工发现的 DEF-S1-02 第一次变成**可回归**用例——不加商品直接访问 `/checkout-step-one.html`，表单照常渲染，一路走到 `Thank you for your order!`（`cart_items=0 redirected=False`）
-  - 新增覆盖抓到 DEF-S1-03：problem_user 结算表单写入不全（First Name 只剩最后一个字符、Last Name 为空），链路在 step-one 就断；与登录 010 的 visual_user 同属站点预设注入
+  - 新增覆盖抓到 DEF-S1-03：problem_user 结算表单写入不全（First Name 只剩最后一个字符、Last Name 为空），链路在 step-one 就断；与登录 010 的 visual_user 同属站点预设注入。为排除「输入太快丢字符」，另跑 `自动化/probes/probe_problem_user.py`：standard_user 三种写法（快速 send_keys / 每字符 0.4 秒慢速 / 原生 setter）都正确回读，problem_user 三种写法都错，慢速输入时 firstName 的轨迹 `Z → Zh → Zha → Zhan → Zhang` 完整但最终只剩 `n`，原样写值则被搬到 `lastName` 隔壁——是字段绑定写串，不是速度问题（`证据/W5D3/probe-problem-user.json`）
   - 证据：`证据/W5D3/run-r.xml` / `run-s.xml`（42 个 test）两轮均 5 failed / 37 passed，570.89s / 570.52s，`compare-r-s.json` 的 `verdicts_identical=true`；加点击回退层之后又跑两轮 `run-t.xml` / `run-u.xml`（573.35s / 584.52s，同样 5 failed / 37 passed，失败集合完全相同，`compare-t-u.json`，两轮 `CLICKFALLBACK` 计数 0）；全部输入/读取兜底补齐后 `run-v.xml` / `run-w.xml` 两轮（747.43s / 606.13s）仍 5 failed / 37 passed，`compare-v-w.json` 的 `verdicts_identical=true`；结算单独两轮 `checkout-first.xml` / `checkout-second.xml` 留作探索证据
   - 一致性表：`自动化/手工vs自动.md` 追加 SW-CHECKOUT 12 行——11 条通过对齐、010「双方都失败」也算一致
   - 两份文档：`缺陷报告-W5.md`（先分「产品缺陷 / 站点预设注入 / 测试环境·驱动层 / 用例缺陷」四类，`CI 输入层吞点击` 单列一节讲清证据与「不算放水」的理由）、`复盘-W5.md`（五次 CI 假失败逐条「症状→排除法→真因→处置→是否影响判定」，末尾三个面试追问）

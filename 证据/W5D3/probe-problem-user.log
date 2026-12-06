@@ -1,0 +1,3 @@
+standard_user {"fast": {"firstName": "Zhang", "lastName": "San", "postalCode": "100000"}, "setter": {"firstName": "zhang", "lastName": "San", "postalCode": "100000"}, "slow": {"first_name_trace": ["Z", "Zh", "Zha", "Zhan", "Zhang"], "values": {"firstName": "Zhang", "lastName": "San", "postalCode": "100000"}}}
+problem_user {"fast": {"firstName": "n", "lastName": "", "postalCode": "100000"}, "setter": {"firstName": "San", "lastName": "", "postalCode": "100000"}, "slow": {"first_name_trace": ["Z", "Zh", "Zha", "Zhan", "Zhang"], "values": {"firstName": "n", "lastName": "", "postalCode": "100000"}}}
+written D:\qa-practice\证据\W5D3\probe-problem-user.json
