@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="0" tests="14" time="156.047" timestamp="2026-12-06T11:07:55.714114+08:00" hostname="MuShu"><testcase classname="自动化.tests.test_checkout" name="test_001_checkout_entry_and_form" time="8.177" /><testcase classname="自动化.tests.test_checkout" name="test_002_first_name_required" time="5.966" /><testcase classname="自动化.tests.test_checkout" name="test_003_last_name_required" time="5.911" /><testcase classname="自动化.tests.test_checkout" name="test_004_postal_code_required" time="6.361" /><testcase classname="自动化.tests.test_checkout" name="test_005_only_first_error_when_all_empty" time="6.222" /><testcase classname="自动化.tests.test_checkout" name="test_006_valid_info_goes_to_overview" time="6.361" /><testcase classname="自动化.tests.test_checkout" name="test_007_one_item_amounts_in_cents" time="8.755" /><testcase classname="自动化.tests.test_checkout" name="test_008_six_items_amounts_and_tax_rate" time="8.610" /><testcase classname="自动化.tests.test_checkout" name="test_009_cancel_returns_and_keeps_cart" time="8.636" /><testcase classname="自动化.tests.test_checkout" name="test_010_empty_cart_checkout_is_blocked" time="9.683"><failure message="NameError: name 'd' is not defined">driver = &lt;selenium.webdriver.chrome.webdriver.WebDriver (session="cdbf034cc1d9256d5510e464120bf1a8")&gt;
+base_url = 'https://www.saucedemo.com'
+
+    def test_010_empty_cart_checkout_is_blocked(driver, base_url):
+        '''SW-CHECKOUT-010 空购物车直接访问 /checkout-step-one.html 应被拦截（W2 手工判失败：DEF-S1-02）'''
+        login_inv(driver, base_url)
+        cart = CartPage(driver, base_url).open()
+        items = cart.item_count()
+        cp = CheckoutPage(driver, base_url)
+        cp.open_step_one()
+        # 先等 3 秒观察是否被重定向回 /cart.html（等不到就说明没拦）
+        redirected = False
+        try:
+            WebDriverWait(driver, 3).until(lambda d: '/cart.html' in d.current_url)
+            redirected = True
+        except Exception:
+            redirected = False
+        url_one = driver.current_url
+        form_present = bool(driver.find_elements(*cp.FIRST))
+        # 不管拦没拦，都把「能不能一路点到完成页」测完，用于写清实际影响
+        reached, url_two, money, url_done, done_text = None, None, None, None, None
+        if form_present:
+            cp.fill_info('Zhang', 'San', '100000').submit_continue()
+            WebDriverWait(driver, 10).until(lambda d: 'checkout-step-two' in d.current_url or cp.error_count() &gt; 0)
+            if 'checkout-step-two' in driver.current_url:
+                reached = True
+                url_two = driver.current_url
+                money = cp.amount_raw()
+                cp.finish()
+                WebDriverWait(driver, 10).until(lambda d: 'checkout-complete' in d.current_url or 'checkout-step-two' in d.current_url)
+                url_done = driver.current_url
+&gt;               done_text = cp.complete_header(timeout=3) if 'checkout-complete' in d.current_url else ''
+                                                                                    ^
+E               NameError: name 'd' is not defined
+
+自动化\tests\test_checkout.py:203: NameError</failure></testcase><testcase classname="自动化.tests.test_checkout" name="test_011_finish_complete_then_cart_cleared" time="9.383" /><testcase classname="自动化.tests.test_checkout" name="test_012_refresh_overview_keeps_state" time="6.521" /><testcase classname="自动化.tests.test_checkout" name="test_013_problem_user_full_chain" time="6.407"><failure message="AssertionError: DEF-S1-03（problem_user 预设注入）：结算表单写入不全，期望 {'firstName': 'Zhang', 'lastName': 'San', 'postalCode': '100000'}，实际 {'firstName': 'n', 'lastName': '', 'postalCode': '100000'}；当前 URL=https://www.saucedemo.com/checkout-step-one.html，页面报错='Error: Last Name is required'——本链路在 step-one 就断了，无法继续到概览页&#10;assert {'firstName':...de': '100000'} == {'firstName':...de': '100000'}&#10;  &#10;  Omitting 1 identical items, use -vv to show&#10;  Differing items:&#10;  {'firstName': 'n'} != {'firstName': 'Zhang'}&#10;[+2 more lines; full report in element text]">driver = &lt;selenium.webdriver.chrome.webdriver.WebDriver (session="b99b795b26b38caead22f0b3b7aac74b")&gt;
+base_url = 'https://www.saucedemo.com'
+
+    def test_013_problem_user_full_chain(driver, base_url):
+        '''SW-CHECKOUT-011 附加：problem_user 全链路（结果：结算表单写不全，链路口子在 step-one，DEF-S1-03）'''
+        inv = login_inv(driver, base_url, 'problem_user')
+        for name in ('Sauce Labs Backpack', 'Sauce Labs Bike Light'):
+            inv.add_to_cart_by_name(name)
+        cart = CartPage(driver, base_url).open()
+        assert cart.item_count() == 2, 'problem_user 加购 2 件后购物车行数 期望 2，实际 %d' % cart.item_count()
+        cart.go_checkout()
+        cp = CheckoutPage(driver, base_url).wait_step('one')
+        cp.fill_info('Zhang', 'San', '100000')
+        vals = {k: driver.find_element(*loc).get_attribute('value')
+                for k, loc in (('firstName', cp.FIRST), ('lastName', cp.LAST), ('postalCode', cp.ZIP))}
+        cp.submit_continue()
+        WebDriverWait(driver, 10).until(lambda d: 'checkout-step-two' in d.current_url or cp.error_count() &gt; 0)
+        err = cp.error_text(timeout=2) if cp.error_count() else ''
+        print('SW-CHECKOUT-013 problem_user values=%s url=%s err=%r' % (vals, driver.current_url, err))
+        expected = {'firstName': 'Zhang', 'lastName': 'San', 'postalCode': '100000'}
+&gt;       assert vals == expected, (
+            'DEF-S1-03（problem_user 预设注入）：结算表单写入不全，期望 %s，实际 %s；'
+            '当前 URL=%s，页面报错=%r——本链路在 step-one 就断了，无法继续到概览页'
+            % (expected, vals, driver.current_url, err))
+E       AssertionError: DEF-S1-03（problem_user 预设注入）：结算表单写入不全，期望 {'firstName': 'Zhang', 'lastName': 'San', 'postalCode': '100000'}，实际 {'firstName': 'n', 'lastName': '', 'postalCode': '100000'}；当前 URL=https://www.saucedemo.com/checkout-step-one.html，页面报错='Error: Last Name is required'——本链路在 step-one 就断了，无法继续到概览页
+E       assert {'firstName':...de': '100000'} == {'firstName':...de': '100000'}
+E         
+E         Omitting 1 identical items, use -vv to show
+E         Differing items:
+E         {'firstName': 'n'} != {'firstName': 'Zhang'}
+E         {'lastName': ''} != {'lastName': 'San'}
+E         Use -v to get more diff
+
+自动化\tests\test_checkout.py:268: AssertionError</failure></testcase><testcase classname="自动化.tests.test_checkout" name="test_014_performance_glitch_user_full_chain_timing" time="58.666" /></testsuite></testsuites>

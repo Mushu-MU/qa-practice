@@ -176,6 +176,16 @@
     - run 47488526576 / 47488984545 / 47489507300：同一份 `run-n` 代码下一次再红（`10 failed, 18 passed in 399.17s`，007 五个账号全挂）。这次不再猜，直接在失败路径打现场：按钮 rect=[485.5,339,160,34]、中心 (565.5,356)、`innerHeight=757`（完整在视口内），`elementFromPoint(中心)` 命中的就是这颗 BUTTON（没遮挡），DPR=1；但 element click、ActionChains 的 move+click、聚焦后按 ENTER 全部无效，只有 `execute_script('arguments[0].click()')` 一次就生效——那一轮 CI 上真实鼠标/键盘输入被吞了。处置：加购/移除改成「真实点击优先（2 次，每次等 4s 副作用）→ 仍无副作用则 DOM click」，回退时打印 `CLICKFALLBACK[...]` 便于审查计数，断言与门禁一条没动。本机 run-o 两轮与 CI 前两次都没有出现回退；第三次 CI（47491715231，7:51）是慢轮，日志里出现 3 条 `CLICKFALLBACK` 却仍然只挂 3 条已登记缺陷——回退是兜底，触发时日志可见，判定一条没动
   - 一致性表：`自动化/手工vs自动.md` 追加 SW-CART 12 行（11 条通过对齐、010 双方都失败），并写明「自动化的换会话 ≠ 手工的登出重登」这条边界
 
+- **W5·D3（2026.12.06）结算链路 + 缺陷报告 + 复盘（W5 收尾）**
+  - 第一段（提交 dbcdd37）修 5 处：购物车 011 的「先等状态成立再断言」改成先取快照再判定、010 断言换序（先断「全新 profile 是 0」那条不会失败的）、012 不再直接摸页面对象的 `driver`（改调 `CartPage.has_continue_shopping()`）、README 的「最新一次绿 run」改成写死 commit 与 run id、`手工vs自动.md` 补一句本机 435s / CI 68s 的墙钟差异原因
+  - 第二段 `自动化/tests/test_checkout.py`：SW-CHECKOUT-001~012 逐条翻译，另加 013（problem_user 全链路）与 014（performance_glitch_user 全链路计时）。金额一律转整数分再比（`Σ单价 == 小计`、`小计 + 税 == 总计`），First/Last/Postal 分别留空各断完整文案，不许「先等状态再断状态」，换会话用 `driver_factory`
+  - 010 空车下单：W2 手工发现的 DEF-S1-02 第一次变成**可回归**用例——不加商品直接访问 `/checkout-step-one.html`，表单照常渲染，一路走到 `Thank you for your order!`（`cart_items=0 redirected=False`）
+  - 新增覆盖抓到 DEF-S1-03：problem_user 结算表单写入不全（First Name 只剩最后一个字符、Last Name 为空），链路在 step-one 就断；与登录 010 的 visual_user 同属站点预设注入
+  - 证据：`证据/W5D3/run-r.xml` / `run-s.xml`（42 个 test）两轮均 5 failed / 37 passed，570.89s / 570.52s，`compare-r-s.json` 的 `verdicts_identical=true`；结算单独两轮 `checkout-first.xml` / `checkout-second.xml` 留作探索证据
+  - 一致性表：`自动化/手工vs自动.md` 追加 SW-CHECKOUT 12 行——11 条通过对齐、010「双方都失败」也算一致
+  - 两份文档：`缺陷报告-W5.md`（先分「产品缺陷 / 站点预设注入 / 测试环境·驱动层 / 用例缺陷」四类，`CI 输入层吞点击` 单列一节讲清证据与「不算放水」的理由）、`复盘-W5.md`（五次 CI 假失败逐条「症状→排除法→真因→处置→是否影响判定」，末尾三个面试追问）
+  - CI 门禁扩到 5 条（新增 SW-CHECKOUT-010 与 DEF-S1-03）；绿 run 见「UI 自动化」一节
+
 ## 说明
 
 用例表 sheet「测试用例」第 1 行为表头，第 2 行起为数据（共 76 条，第 2–77 行），列含义与填写规范见 sheet「填写说明」；sheet「saucedemo」结构相同（9 列），共 36 条（SW-LOGIN-001~012 登录、SW-CART-001~012 商品与购物车、SW-CHECKOUT-001~012 结算）；sheet「saucedemo-DEF」为缺陷复现表，9 列（编号/缺陷标题/实验账号/操作步骤/预期/实际/对照组结果/归类/截图），共 9 条；sheet「petstore」为接口用例表（9 列，12 条 SW-API-001~012），执行结果列末尾指向 `证据/W3D2/PETSTORE-0xx.json`（手写脚本一轮的原始证据在 `证据/W3D1/PETSTORE-0xx.json`，目录规则见 `证据/说明.md`）。用例数、截图数一律以 校验用例表.py 的输出为准，不凭记忆写数字。
@@ -190,7 +200,7 @@
 ### UI 自动化（`ui-test.yml`）
 
 - 跑 `python -m pytest 自动化/ --junitxml=证据/ui-pytest.xml`（headless chrome），失败截图随 `ui-junit-report` / `ui-failure-screenshots` 两个 artifact 上传；`自动化/gate.py` 解析 junit 做门禁。
-- 门禁口径：只允许三条已登记失败——`test_010_visual_user_layout_matches_standard`（SW-LOGIN-010，环境预设缺陷）、`test_011_back_after_logout_shows_no_error`（SW-LOGIN-011，路由守卫兜底文案）、`test_010_cart_not_shared_across_sessions`（SW-CART-010，cart-contents 存在 localStorage，与 W2 手工一致）；`gate.py` 的 `KNOWN` 每一条都在注释里写了用例编号与理由。出现其它失败会红，这三条不再失败也会红。
+- 门禁口径：只允许五条已登记失败——`test_010_visual_user_layout_matches_standard`（SW-LOGIN-010，环境预设缺陷）、`test_011_back_after_logout_shows_no_error`（SW-LOGIN-011，路由守卫兜底文案）、`test_010_cart_not_shared_across_sessions`（SW-CART-010，cart-contents 存在 localStorage，与 W2 手工一致）、`test_010_empty_cart_checkout_is_blocked`（SW-CHECKOUT-010 / DEF-S1-02，空车可下单）、`test_013_problem_user_full_chain`（DEF-S1-03，problem_user 结算表单写入不全）；`gate.py` 的 `KNOWN` 每一条都在注释里写了用例编号与理由。出现其它失败会红，这五条不再失败也会红。
 - 一次真实的红（连续 5 次）：首轮 run 47466517072 是 `3 failed / 9 passed`，多出来的那条固定是 008；后续 47467480187、47467759200、47468360968、47468628767 同样红。010（visual 布局）与 011（后退报错）本来就该红，是已登记缺陷；008 是本机从没复现过的假失败。
 - 排查：先按「Selenium 认为可点、React 还没水合」给 `submit()` / `logout()` 加「点击→验副作用→没效果重试」——仍红，只是报错变成「点了 3 次都没生效」。加一次性诊断（`goog:loggingPrefs` + title/innerText/根节点数）才看到失败页里 `htmlLen` 从 3294 掉到 1508、登录表单整个消失，只剩页脚。
 - 根因与处置：用例在同一个浏览器里先登录 standard_user、`delete_all_cookies()`、再登录下一个账号，「登录视图卸载 + 删 Cookie」让 SPA 停在半渲染状态——本机时序能过、CI 必现。`conftest.py` 新增 `driver_factory`，008 改成每个账号一次干净会话（手工换账号本来也是重开浏览器）。重试的边界写在代码里：只重试「点击是否生效」这一层（`LoginPage.submit` 最多 2 次、`InventoryPage.logout` 最多 3 次，失败信息写明点了几次、每次等了多久），断言本身不重试、不接受模糊条件。

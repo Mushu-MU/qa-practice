@@ -9,6 +9,7 @@ _*.py
 _*.txt
 _*.json
 .chrome-profile/
+.chrome-probe*/
 .DS_Store
 Thumbs.db
 # 本地探测临时文件

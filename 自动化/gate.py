@@ -9,10 +9,16 @@ import xml.etree.ElementTree as ET
 #   test_010_cart_not_shared_across_sessions       -> SW-CART-010（同 profile 删 Cookie 后角标仍为 3，
 #                                                     cart-contents 存在 localStorage；与 W2 手工结论一致，
 #                                                     全新 profile 为 0。不改断言凑绿）
+#   test_010_empty_cart_checkout_is_blocked        -> SW-CHECKOUT-010 / DEF-S1-02（空车可直接进结算并 0 元下单，W2 手工同为失败）
+#   test_013_problem_user_full_chain               -> SW-CHECKOUT-011 附加 / DEF-S1-03（problem_user 结算表单写入不全：
+#                                                     First Name 只剩最后一个字符、Last Name 为空，链路在 step-one 断掉；
+#                                                     属站点预设注入，不计个人发现，但必须显式登记才允许它失败）
 KNOWN = {
     'test_010_visual_user_layout_matches_standard',
     'test_011_back_after_logout_shows_no_error',
     'test_010_cart_not_shared_across_sessions',
+    'test_010_empty_cart_checkout_is_blocked',
+    'test_013_problem_user_full_chain',
 }
 
 
@@ -29,7 +35,7 @@ def main(path):
     if missing:
         print('已登记缺陷不再失败，可能已修好：更新 KNOWN 与文档后再放行:', sorted(missing))
         return 1
-    print('仅剩已登记缺陷 SW-LOGIN-010 / SW-LOGIN-011 / SW-CART-010 失败，门禁通过')
+    print('仅剩已登记缺陷 SW-LOGIN-010 / SW-LOGIN-011 / SW-CART-010 / SW-CHECKOUT-010(DEF-S1-02) / DEF-S1-03 失败，门禁通过')
     return 0
 
 

@@ -156,3 +156,43 @@ CLICKDEBUG[...] js_click=works
 ### 另一次 CI 假失败：logout 点在动画中间（run 47478192753）
 
 009 当时挂在 `logout()`（「连续 3 次退出登录都没回到登录页」），根因是侧边栏滑入动画没结束就点 Logout，坐标打空。处置是 `InventoryPage._wait_settled()` 等 rect 连续两次采样不变再点，并把 009 改成两组各一次干净会话（不再用登出切换账号）。这不是放宽判据——009 的计时断言（比对照组慢 1 秒以上）仍然在。
+## W5·D3：SW-CHECKOUT 12 条
+
+- 手工结果来自 `D:/qa-practice/执行记录-saucedemo结算流程.md`（W2·D3，12 条全部真跑，通过 11 / 失败 1）；
+- 自动化结果来自 `自动化/tests/test_checkout.py`，证据 `证据/W5D3/run-r.xml` 与 `证据/W5D3/run-s.xml`（全量两轮，逐条判定一致）；
+- 判定口径同前：pytest 的 passed / failed 对应 xlsx「执行结果」列的通过 / 失败。
+
+| 用例编号 | 手工结果 | 自动化结果 | 是否一致 |
+| --- | --- | --- | --- |
+| SW-CHECKOUT-001 | 通过 | passed | 一致（标题 `Checkout: Your Information`、三个输入框 data-test 齐全） |
+| SW-CHECKOUT-002 | 通过 | passed | 一致（`Error: First Name is required`） |
+| SW-CHECKOUT-003 | 通过 | passed | 一致（`Error: Last Name is required`） |
+| SW-CHECKOUT-004 | 通过 | passed | 一致（`Error: Postal Code is required`） |
+| SW-CHECKOUT-005 | 通过 | passed | 一致（三项全空只报 First Name，错误节点数 = 1） |
+| SW-CHECKOUT-006 | 通过 | passed | 一致（合法输入 → /checkout-step-two.html） |
+| SW-CHECKOUT-007 | 通过 | passed | 一致（2999 + 240 = 3239 分） |
+| SW-CHECKOUT-008 | 通过 | passed | 一致（6 件 12994 + 1040 = 14034 分，反推税率 8%） |
+| SW-CHECKOUT-009 | 通过 | passed | 一致（Cancel 回 /inventory.html，角标仍 6、Remove 仍 6） |
+| SW-CHECKOUT-010 | 失败（未被拦，可完成下单） | failed（未被拦，可完成下单） | 一致（缺陷 DEF-S1-02 被自动化复现） |
+| SW-CHECKOUT-011 | 通过 | passed | 一致（完成页 → Back Home → 角标 0、cart-contents 为 null） |
+| SW-CHECKOUT-012 | 通过 | passed | 一致（刷新前后三项金额文本完全相同） |
+
+**12 条全部一致，其中 010 是「双方都失败」的一致。** 这条用例是 W5 最值钱的一条：W2 手工发现 DEF-S1-02 时只能留下三张截图与脚本判据，现在它变成一个可以反复执行的回归——不加商品直接访问 `/checkout-step-one.html`，表单照常渲染，还能一路走到 `Thank you for your order!`。自动化实测原文（junit failure message）：
+
+```
+cart_items=0 redirected=False url_one=https://www.saucedemo.com/checkout-step-one.html
+form=True two=https://www.saucedemo.com/checkout-step-two.html
+money={'subtotal': 'Item total: $0', 'tax': 'Tax: $0.00', 'total': 'Total: $0.00'}
+done=https://www.saucedemo.com/checkout-complete.html done_text='Thank you for your order!'
+```
+
+### 与「一致性」无关的两条新增覆盖
+
+- `test_013_problem_user_full_chain`：problem_user 跑一遍全链路。W2 手工没跑过 problem_user 的结算，所以这不是一致性条目，是新增覆盖——它当场发现了新问题：结算表单写入不全，`values={'firstName': 'n', 'lastName': '', 'postalCode': '100000'}`，First Name 只剩最后一个字符，链路在 step-one 就按 `Error: Last Name is required` 断掉。已登记 DEF-S1-03（站点预设注入缺陷，与登录 010 的 visual_user 同类）。
+- `test_014_performance_glitch_user_full_chain_timing`：performance_glitch_user 跑一遍全链路并记秒数，写法与登录 009 相同——先跑 standard_user 记基准，再跑 glitch 账号，断言「比基准慢 1 秒以上」，不做绝对阈值判定。实测（`证据/W5D3/timing.log`，单独 `-s` 跑）：`standard=3.450s glitch=10.396s`；同一份日志里登录 009 是 `base_s=0.107s path_s=5.107s`。之所以要单独跑：pytest 默认捕获 stdout，**通过的用例的 print 不进 junit**，全量 junit 里查不到秒数。
+
+### 金额与校验的口径（为什么这么写）
+
+- 金额一律转整数分再比：`to_cents('Item total: $129.94') = 12994`，然后逐项 `Σ 单价 == 小计`、`小计 + 税 == 总计`，不比较字符串——字符串比较会把「$0 与 $0.00 的区别」这类排版差异误判成金额错。
+- 三个字段分别留空、各断一句完整文案，不写「包含 required」这种模糊条件：站点文案里 `Error:` 前缀与字段名都是可以直接回归的部分。
+- 所有断言都带期望值与实际值；等待只等「状态稳定」（元素出现、页面切换），不等「断言成立」。

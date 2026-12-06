@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="0" tests="14" time="178.790" timestamp="2026-12-06T11:03:01.182926+08:00" hostname="MuShu"><testcase classname="自动化.tests.test_checkout" name="test_001_checkout_entry_and_form" time="8.149" /><testcase classname="自动化.tests.test_checkout" name="test_002_first_name_required" time="5.896" /><testcase classname="自动化.tests.test_checkout" name="test_003_last_name_required" time="6.087" /><testcase classname="自动化.tests.test_checkout" name="test_004_postal_code_required" time="6.345" /><testcase classname="自动化.tests.test_checkout" name="test_005_only_first_error_when_all_empty" time="6.067" /><testcase classname="自动化.tests.test_checkout" name="test_006_valid_info_goes_to_overview" time="6.322" /><testcase classname="自动化.tests.test_checkout" name="test_007_one_item_amounts_in_cents" time="8.290" /><testcase classname="自动化.tests.test_checkout" name="test_008_six_items_amounts_and_tax_rate" time="8.595" /><testcase classname="自动化.tests.test_checkout" name="test_009_cancel_returns_and_keeps_cart" time="8.823" /><testcase classname="自动化.tests.test_checkout" name="test_010_empty_cart_checkout_is_blocked" time="9.075"><failure message="NameError: name 'd' is not defined">driver = &lt;selenium.webdriver.chrome.webdriver.WebDriver (session="74ba631d42ab9240b7df1c742099bde4")&gt;
+base_url = 'https://www.saucedemo.com'
+
+    def test_010_empty_cart_checkout_is_blocked(driver, base_url):
+        '''SW-CHECKOUT-010 空购物车直接访问 /checkout-step-one.html 应被拦截（W2 手工判失败：DEF-S1-02）'''
+        login_inv(driver, base_url)
+        cart = CartPage(driver, base_url).open()
+        items = cart.item_count()
+        cp = CheckoutPage(driver, base_url)
+        cp.open_step_one()
+        # 先等 3 秒观察是否被重定向回 /cart.html（等不到就说明没拦）
+        redirected = False
+        try:
+            WebDriverWait(driver, 3).until(lambda d: '/cart.html' in d.current_url)
+            redirected = True
+        except Exception:
+            redirected = False
+        url_one = driver.current_url
+        form_present = bool(driver.find_elements(*cp.FIRST))
+        # 不管拦没拦，都把「能不能一路点到完成页」测完，用于写清实际影响
+        reached, url_two, money, url_done, done_text = None, None, None, None, None
+        if form_present:
+            cp.fill_info('Zhang', 'San', '100000').submit_continue()
+            WebDriverWait(driver, 10).until(lambda d: 'checkout-step-two' in d.current_url or cp.error_count() &gt; 0)
+            if 'checkout-step-two' in driver.current_url:
+                reached = True
+                url_two = driver.current_url
+                money = cp.amount_raw()
+                cp.finish()
+                WebDriverWait(driver, 10).until(lambda d: 'checkout-complete' in d.current_url or 'checkout-step-two' in d.current_url)
+                url_done = driver.current_url
+&gt;               done_text = cp.complete_header(timeout=3) if 'checkout-complete' in d.current_url else ''
+                                                                                    ^
+E               NameError: name 'd' is not defined
+
+自动化\tests\test_checkout.py:203: NameError</failure></testcase><testcase classname="自动化.tests.test_checkout" name="test_011_finish_complete_then_cart_cleared" time="9.155" /><testcase classname="自动化.tests.test_checkout" name="test_012_refresh_overview_keeps_state" time="6.954" /><testcase classname="自动化.tests.test_checkout" name="test_013_problem_user_full_chain" time="26.524"><failure message="selenium.common.exceptions.TimeoutException: Message:">driver = &lt;selenium.webdriver.chrome.webdriver.WebDriver (session="10094198a7b66501662d1866a872e749")&gt;
+base_url = 'https://www.saucedemo.com'
+
+    def test_013_problem_user_full_chain(driver, base_url):
+        '''SW-CHECKOUT-011 附加：problem_user 走完 加购→结算→填表→Finish 全链路'''
+        inv = login_inv(driver, base_url, 'problem_user')
+        for name in ('Sauce Labs Backpack', 'Sauce Labs Bike Light'):
+            inv.add_to_cart_by_name(name)
+        cart = CartPage(driver, base_url).open()
+        assert cart.item_count() == 2, 'problem_user 加购 2 件后购物车行数 期望 2，实际 %d' % cart.item_count()
+        cart.go_checkout()
+        cp = CheckoutPage(driver, base_url).wait_step('one')
+        cp.fill_info('Zhang', 'San', '100000').submit_continue()
+&gt;       cp.wait_step('two')
+
+自动化\tests\test_checkout.py:261: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+自动化\pages\checkout_page.py:56: in wait_step
+    WebDriverWait(self.d, timeout).until(lambda d: suffix in d.current_url)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;selenium.webdriver.support.wait.WebDriverWait (session="10094198a7b66501662d1866a872e749")&gt;
+method = &lt;function CheckoutPage.wait_step.&lt;locals&gt;.&lt;lambda&gt; at 0x000001DAB84D00E0&gt;
+message = ''
+
+    def until(self, method, message: str = ""):
+        """Calls the method provided with the driver as an argument until the \
+        return value does not evaluate to ``False``.
+    
+        :param method: callable(WebDriver)
+        :param message: optional message for :exc:`TimeoutException`
+        :returns: the result of the last call to `method`
+        :raises: :exc:`selenium.common.exceptions.TimeoutException` if timeout occurs
+        """
+        screen = None
+        stacktrace = None
+    
+        end_time = time.monotonic() + self._timeout
+        while True:
+            try:
+                value = method(self._driver)
+                if value:
+                    return value
+            except self._ignored_exceptions as exc:
+                screen = getattr(exc, "screen", None)
+                stacktrace = getattr(exc, "stacktrace", None)
+            time.sleep(self._poll)
+            if time.monotonic() &gt; end_time:
+                break
+&gt;       raise TimeoutException(message, screen, stacktrace)
+E       selenium.common.exceptions.TimeoutException: Message:
+
+D:\python\Lib\site-packages\selenium\webdriver\support\wait.py:95: TimeoutException</failure></testcase><testcase classname="自动化.tests.test_checkout" name="test_014_performance_glitch_user_full_chain_timing" time="62.121" /></testsuite></testsuites>
