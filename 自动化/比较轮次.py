@@ -40,9 +40,9 @@ def main(paths):
         'diff': diff,
         'failed_in_all_runs': failed,
     }
-    OUT.mkdir(parents=True, exist_ok=True)
-    label = Path(paths[0]).parent.name  # 例如 run-k
-    target = OUT / ('compare-' + label.split('-')[-1] + '.json')
+    # 输出与输入同一目录：跑的是哪一轮证据，对照表就落在那一轮旁边，别落到别的周目录去。
+    label = '-'.join(Path(x).stem.replace('run-', '') for x in paths)  # 例如 p-q
+    target = Path(paths[0]).parent / ('compare-' + label + '.json')
     data['target'] = target.name
     target.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding='utf-8')
     print('runs=%d tests=%s times=%s' % (len(runs), data['tests_per_run'], data['times_s']))

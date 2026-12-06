@@ -163,8 +163,10 @@ def test_010_cart_not_shared_across_sessions(driver, driver_factory, base_url):
     finally:
         d2.quit()
     print('SW-CART-010 same_profile=%d fresh_profile=%d' % (same_profile, fresh))
-    assert same_profile == 0, ('同一 profile 删 Cookie 后重新登录：期望角标 0，实际 %d（与手工一致：cart-contents 仍在 localStorage）' % same_profile)
+    # 先断不会失败的那半（全新 profile 应为 0），再断本来就要失败的 half——
+    # 否则 same_profile 先挂，fresh 那条永远不执行，而它恰恰是这条用例要证明的另一半。
     assert fresh == 0, '全新 profile 登录：期望角标 0，实际 %d' % fresh
+    assert same_profile == 0, ('同一 profile 删 Cookie 后重新登录：期望角标 0，实际 %d（与手工一致：cart-contents 仍在 localStorage）' % same_profile)
 
 
 def test_011_badge_decrements_then_disappears(driver, base_url):
@@ -178,9 +180,12 @@ def test_011_badge_decrements_then_disappears(driver, base_url):
     el = wait_badge(driver)
     assert el.text.strip() == '1', '移除 1 件后角标 期望 1，实际 [%s]' % el.text.strip()
     inv.remove_by_name('Sauce Labs Bike Light')
-    gone = WebDriverWait(driver, 20).until(lambda d: InventoryPage(d, base_url).badge_element_count() == 0)
+    # 只等「状态稳定」（0 或 1 个节点），判定交给下面带期望/实际的断言——否则角标真不消失时
+    # 只会得到 20 秒后的 TimeoutException，没有实际值也没有期望值（与 SW-LOGIN-011 同一个病）。
+    WebDriverWait(driver, 20).until(lambda d: InventoryPage(d, base_url).badge_element_count() in (0, 1))
+    elems = inv.badge_element_count()
     count = inv.badge_count()
-    assert gone and count == 0, '清空后角标元素 期望不存在（不显示 0），实际元素数 %d、读数 %d' % (inv.badge_element_count(), count)
+    assert elems == 0 and count == 0, '清空后角标 期望节点数 0、读数 0，实际节点数 %d、读数 %d' % (elems, count)
 
 
 def test_012_remove_all_from_cart_page(driver, base_url):
@@ -200,4 +205,4 @@ def test_012_remove_all_from_cart_page(driver, base_url):
     rows_after = cart.item_count()
     assert rows_after == 0, '全部移除后行数 期望 0，实际 %d（已移除 %s）' % (rows_after, removed)
     assert len(removed) == 6, '被移除商品数 期望 6，实际 %d：%s' % (len(removed), removed)
-    assert cart.d.find_elements(*CartPage.CONTINUE), '空购物车应保留 Continue Shopping，实际找不到'
+    assert cart.has_continue_shopping(), '空购物车应保留 Continue Shopping，实际页面找不到该按钮'

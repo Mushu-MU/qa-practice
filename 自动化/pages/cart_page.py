@@ -74,6 +74,10 @@ class CartPage:
         except TimeoutException:
             return False
 
+    def has_continue_shopping(self):
+        '''空购物车也应保留的返回入口；测试只调方法，不去碰页面对象的 driver。'''
+        return bool(self.d.find_elements(*self.CONTINUE))
+
     def continue_shopping(self):
         WebDriverWait(self.d, TIMEOUT).until(EC.element_to_be_clickable(self.CONTINUE)).click()
         return self
