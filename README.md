@@ -53,6 +53,7 @@
 | `自动化/probes/probe_problem_user.py` | DEF-S1-03 复现探针：对 standard_user / problem_user 各跑三种写法（快速 send_keys / 每字符 0.4 秒慢速 / 原生 setter），证明「写入不全」与输入速度无关，而是两个字段绑定写串；结果落 `证据/W5D3/probe-problem-user.json` |
 | `脚本存档/` | 早期一次性脚本（`_write_def_sheet.py` 写测试用例表、`_write_petstore_sheet.py` 把预期与实测合并进 petstore sheet），不进 pytest/CI 流程，保留只为可追溯 |
 | `证据/ci-logs/` | 早期 CI 的 junit（`ci4-ui-pytest.xml` / `ci5-ui-pytest.xml`），原先散在根目录 `_ci4/`、`_ci5/` |
+| 根目录 `_*_expectations.json` | **不是临时文件**：执行前落盘的预期（`_w3d1_expectations.json` 0810cf5、`_w3d2_expectations.json` 8b9996c、`_d4_expectations.json` 915cbde、`_checkout_expectations.json`），每个单独 commit，是「先写预期、后跑执行」的时序证据；执行记录、`接口测试/*.py` 与 `证据/W3D2/PETSTORE-evidence.json` 都按这个名字引用它，改名会切断引用，故保留原名并把 `.gitignore` 的 `_*.json` 只当「未入库的本地文件」用 |
 | `自动化/手工vs自动.md` | 12 条手工结果 vs 自动化结果逐条对照（一致 12/12），含 SW-LOGIN-009 两种计时口径为何不同 |
 | `证据/W5D1/` | UI 自动化证据：`run-a.xml` / `run-b.xml`（两遍 junit，逐条判定相同）+ `compare.json`（逐例对照表） |
 
