@@ -257,7 +257,7 @@ def test_013_problem_user_full_chain(driver, base_url):
     assert cart.item_count() == 2, 'problem_user 加购 2 件后购物车行数 期望 2，实际 %d' % cart.item_count()
     cart.go_checkout()
     cp = CheckoutPage(driver, base_url).wait_step('one')
-    cp.fill_info('Zhang', 'San', '100000')
+    cp.fill_info('Zhang', 'San', '100000', verify=False)  # DEF-S1-03 要自己读回收敛，不由页面对象先报错
     vals = {k: driver.find_element(*loc).get_attribute('value')
             for k, loc in (('firstName', cp.FIRST), ('lastName', cp.LAST), ('postalCode', cp.ZIP))}
     cp.submit_continue()

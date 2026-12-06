@@ -6,7 +6,7 @@ element click 有时被输入层吞掉——元素在视口内、elementFromPoin
 但点击没有任何副作用，而 execute_script 派发的 DOM click 正常。这不是站点缺陷，也不是用例缺陷，
 是测试环境/驱动层问题，所以只在「点击是否生效」这一层重试，断言本身不重试。
 '''
-from selenium.common.exceptions import TimeoutException
+from selenium.common.exceptions import StaleElementReferenceException, TimeoutException
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 
@@ -31,13 +31,20 @@ def click_effective(driver, locator, effect, label, attempts=2, settle_timeout=4
     失败信息写明点了几次、每次等多久、期望的副作用是什么——不给上层留 TimeoutException。
     '''
     for _ in range(attempts):
-        el = WebDriverWait(driver, TIMEOUT).until(EC.element_to_be_clickable(locator))
-        driver.execute_script("arguments[0].scrollIntoView({block: 'center'})", el)
-        el.click()
+        try:
+            el = WebDriverWait(driver, TIMEOUT).until(EC.element_to_be_clickable(locator))
+            driver.execute_script("arguments[0].scrollIntoView({block: 'center'})", el)
+            el.click()
+        except StaleElementReferenceException:
+            continue  # 页面在找元素与点击之间重渲染了（SPA 路由切换），重找一次再点
         if wait_effect(driver, effect, settle_timeout):
             return 'click'
-    el = WebDriverWait(driver, TIMEOUT).until(EC.element_to_be_clickable(locator))
-    driver.execute_script('arguments[0].click()', el)
+    try:
+        el = WebDriverWait(driver, TIMEOUT).until(EC.presence_of_element_located(locator))
+        driver.execute_script('arguments[0].click()', el)
+    except StaleElementReferenceException:
+        el = driver.find_element(*locator)
+        driver.execute_script('arguments[0].click()', el)
     if wait_effect(driver, effect, effect_timeout):
         print('CLICKFALLBACK[%s] 真实点击 %d 次无副作用，改用 DOM click' % (label, attempts))
         return 'js'

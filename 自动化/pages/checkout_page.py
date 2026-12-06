@@ -9,10 +9,18 @@ import re
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
+from selenium.common.exceptions import TimeoutException
 from pages.clicking import click_effective
 
 TIMEOUT = 20
 AMOUNT_RE = re.compile(r'\$([0-9]+)\.([0-9]{2})')
+# React 受控输入必须走原型上的 value setter 并派发 input 事件，直接赋值 el.value 会被 React 覆盖回去
+JS_SET_VALUE = '''
+const el = arguments[0], v = arguments[1];
+const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+setter.call(el, v);
+el.dispatchEvent(new Event('input', {bubbles: true}));
+'''
 
 
 def to_cents(text):
@@ -51,10 +59,20 @@ class CheckoutPage:
         return self
 
     def wait_step(self, part, timeout=TIMEOUT):
-        '''part 取 one / two / complete；只等 URL 到位，不判业务结论（真实路径：step-one / step-two / checkout-complete）。'''
+        '''等 URL 进到 part 那一步；超时抛**带实际状态**的 AssertionError，不给空消息的 TimeoutException。
+
+        为什么要自己包一层：run 47607866637 里 014 在 wait_step('two') 上只得到
+        `selenium.common.exceptions.TimeoutException: Message:`，既没有期望/实际，也看不出是
+        「没跳转」还是「字段没填上导致校验没过」。这里把 URL、页面报错、输入框当前值一起写进失败信息。
+        '''
         suffix = {'one': '/checkout-step-one.html', 'two': '/checkout-step-two.html',
                   'complete': '/checkout-complete.html'}[part]
-        WebDriverWait(self.d, timeout).until(lambda d: suffix in d.current_url)
+        try:
+            WebDriverWait(self.d, timeout).until(lambda d: suffix in d.current_url)
+        except TimeoutException:
+            errors = [e.text for e in self.d.find_elements(*self.ERROR)]
+            raise AssertionError('期望进到 %s（URL 含 %s），等了 %d 秒实际停在 %s；页面报错=%r；输入框值=%s'
+                                 % (part, suffix, timeout, self.d.current_url, errors, self.input_values()))
         return self
 
     def title(self):
@@ -70,14 +88,49 @@ class CheckoutPage:
     def continue_button_value(self):
         return self.d.find_element(*self.CONTINUE).get_attribute('value')
 
-    def fill_info(self, first, last, zipcode):
-        '''三个字段重新定位后逐个填；空串表示留空（先 clear 再判断）。'''
-        for locator, value in ((self.FIRST, first), (self.LAST, last), (self.ZIP, zipcode)):
+    def input_values(self):
+        '''读回三个输入框当前值；字段不在页面上时值为 None（不抛异常，供失败信息用）。'''
+        return {name: self._value(locator)
+                for name, locator in (('firstName', self.FIRST), ('lastName', self.LAST),
+                                      ('postalCode', self.ZIP))}
+
+    def _value(self, locator):
+        els = self.d.find_elements(*locator)
+        return els[0].get_attribute('value') if els else None
+
+    def fill_info(self, first, last, zipcode, verify=True):
+        '''三个字段重新定位后逐个填；空串表示留空（先 clear 再判断）。
+
+        verify=True 时读回校验，不符就重填一次，仍不符抛带实际值的 AssertionError——CI 上除了点击，
+        `send_keys` 也可能被输入层吞掉，不校验的话失败会以「跳转超时」的形式出现（见 wait_step 注释）。
+        verify=False 留给 problem_user 那条用例：DEF-S1-03 的现象就是站点写入不全，要由用例自己读回收敛。
+        '''
+        want = [('firstName', self.FIRST, first), ('lastName', self.LAST, last), ('postalCode', self.ZIP, zipcode)]
+        expected = {name: value for name, _, value in want}
+        if not verify:  # 只负责把值送进去，写没写全由用例自己判（problem_user / DEF-S1-03）
+            self._type_real(want)
+            return self
+        for _ in range(2):  # 真实输入最多试两次，每次读回校验
+            self._type_real(want)
+            if self.input_values() == expected:
+                return self
+        for _, locator, value in want:  # 两次都被吞，才在 DOM 层写值（与点击回退同一个机制，见 clicking.py）
+            el = WebDriverWait(self.d, TIMEOUT).until(EC.presence_of_element_located(locator))
+            self.d.execute_script(JS_SET_VALUE, el, value)
+        if self.input_values() == expected:
+            print('TYPEFALLBACK[checkout fill_info] 真实 send_keys 2 次都没写进去，改用 DOM 层写值'
+                  '（期望 %s）' % expected)
+            return self
+        raise AssertionError('填表后读回的值不符：期望 %s，实际 %s（send_keys 被吞或站点写入不全）'
+                             % (expected, self.input_values()))
+
+    def _type_real(self, want):
+        '''用真实键盘输入逐个填；空串表示留空（clear 之后不 send_keys）。'''
+        for _, locator, value in want:
             el = WebDriverWait(self.d, TIMEOUT).until(EC.element_to_be_clickable(locator))
             el.clear()
             if value:
                 el.send_keys(value)
-        return self
 
     def submit_continue(self):
         '''点 Continue；副作用是「进 step-two」或「出现校验报错」（字段留空时本来就该报错）。'''
