@@ -3,6 +3,7 @@ from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.common.exceptions import TimeoutException
+from pages.clicking import find_all_stable
 
 TIMEOUT = 20
 
@@ -47,13 +48,13 @@ class InventoryPage:
         return self
 
     def item_count(self):
-        return len(self.d.find_elements(*self.ITEMS))
+        return len(find_all_stable(self.d, self.ITEMS))
 
     def item_names(self):
-        return [e.text for e in self.d.find_elements(*self.ITEM_NAME)]
+        return [e.text for e in find_all_stable(self.d, self.ITEM_NAME)]
 
     def first_item_name(self):
-        return self.d.find_elements(*self.ITEM_NAME)[0].text
+        return find_all_stable(self.d, self.ITEM_NAME)[0].text
 
     def cart_rect(self):
         r = self.d.find_element(*self.CART_LINK).rect
@@ -126,7 +127,7 @@ class InventoryPage:
     def item_prices(self):
         '''把 $29.99 这种文案换成整数分，避免浮点比较。'''
         out = []
-        for e in self.d.find_elements(*self.PRICE):
+        for e in find_all_stable(self.d, self.PRICE):
             txt = e.text.strip()
             assert txt.startswith('$'), '价格文案 期望以 $ 开头，实际 [%s]' % txt
             out.append(int(round(float(txt[1:]) * 100)))
@@ -192,13 +193,13 @@ class InventoryPage:
 
     def badge_count(self):
         '''角标数字；没有角标（0 件）时返回 0。'''
-        els = self.d.find_elements(*self.BADGE)
+        els = find_all_stable(self.d, self.BADGE)
         if not els or not els[0].is_displayed():
             return 0
         return int(els[0].text.strip())
 
     def badge_element_count(self):
-        return len(self.d.find_elements(*self.BADGE))
+        return len(find_all_stable(self.d, self.BADGE))
 
     def sort_by(self, value):
         from selenium.webdriver.support.ui import Select
@@ -206,7 +207,7 @@ class InventoryPage:
         return self
 
     def remove_buttons_count(self):
-        return len(self.d.find_elements(By.CSS_SELECTOR, '[data-test^=remove]'))
+        return len(find_all_stable(self.d, (By.CSS_SELECTOR, '[data-test^=remove]')))
 
     def _sidebar_open(self):
         els = self.d.find_elements(*self.LOGOUT)

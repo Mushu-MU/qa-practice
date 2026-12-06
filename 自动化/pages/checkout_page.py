@@ -98,17 +98,27 @@ class CheckoutPage:
         els = self.d.find_elements(*locator)
         return els[0].get_attribute('value') if els else None
 
-    def fill_info(self, first, last, zipcode, verify=True):
+    def fill_info(self, first, last, zipcode, verify=True, ensure_delivered=False):
         '''三个字段重新定位后逐个填；空串表示留空（先 clear 再判断）。
 
         verify=True 时读回校验，不符就重填一次，仍不符抛带实际值的 AssertionError——CI 上除了点击，
         `send_keys` 也可能被输入层吞掉，不校验的话失败会以「跳转超时」的形式出现（见 wait_step 注释）。
         verify=False 留给 problem_user 那条用例：DEF-S1-03 的现象就是站点写入不全，要由用例自己读回收敛。
+        ensure_delivered=True 只与 verify=False 搭配：读回后发现三个框**一个字符都没进去**时，说明这一轮
+        键盘输入被输入层整层吞了（不是站点写入不全），此时改用 DOM 层写值再交给用例观察——否则会把
+        「输入层问题」误记成 DEF-S1-03 的观测（run 47613066799 的 013 就是这样变成三个全空的）。
+        只写进去一部分（DEF-S1-03 的真实形态）时不动，仍由用例自己判定。
         '''
         want = [('firstName', self.FIRST, first), ('lastName', self.LAST, last), ('postalCode', self.ZIP, zipcode)]
         expected = {name: value for name, _, value in want}
         if not verify:  # 只负责把值送进去，写没写全由用例自己判（problem_user / DEF-S1-03）
             self._type_real(want)
+            if ensure_delivered and not any(self.input_values().values()):
+                for _, locator, value in want:
+                    el = WebDriverWait(self.d, TIMEOUT).until(EC.presence_of_element_located(locator))
+                    self.d.execute_script(JS_SET_VALUE, el, value)
+                print('TYPEFALLBACK[checkout fill_info] 真实 send_keys 一个字符都没进去（输入层吞输入），'
+                      '改用 DOM 层写值后再由用例观察站点行为')
             return self
         for _ in range(2):  # 真实输入最多试两次，每次读回校验
             self._type_real(want)

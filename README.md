@@ -181,7 +181,7 @@
   - 第二段 `自动化/tests/test_checkout.py`：SW-CHECKOUT-001~012 逐条翻译，另加 013（problem_user 全链路）与 014（performance_glitch_user 全链路计时）。金额一律转整数分再比（`Σ单价 == 小计`、`小计 + 税 == 总计`），First/Last/Postal 分别留空各断完整文案，不许「先等状态再断状态」，换会话用 `driver_factory`
   - 010 空车下单：W2 手工发现的 DEF-S1-02 第一次变成**可回归**用例——不加商品直接访问 `/checkout-step-one.html`，表单照常渲染，一路走到 `Thank you for your order!`（`cart_items=0 redirected=False`）
   - 新增覆盖抓到 DEF-S1-03：problem_user 结算表单写入不全（First Name 只剩最后一个字符、Last Name 为空），链路在 step-one 就断；与登录 010 的 visual_user 同属站点预设注入
-  - 证据：`证据/W5D3/run-r.xml` / `run-s.xml`（42 个 test）两轮均 5 failed / 37 passed，570.89s / 570.52s，`compare-r-s.json` 的 `verdicts_identical=true`；加点击回退层之后又跑两轮 `run-t.xml` / `run-u.xml`（573.35s / 584.52s，同样 5 failed / 37 passed，失败集合完全相同，`compare-t-u.json`，两轮 `CLICKFALLBACK` 计数 0）；结算单独两轮 `checkout-first.xml` / `checkout-second.xml` 留作探索证据
+  - 证据：`证据/W5D3/run-r.xml` / `run-s.xml`（42 个 test）两轮均 5 failed / 37 passed，570.89s / 570.52s，`compare-r-s.json` 的 `verdicts_identical=true`；加点击回退层之后又跑两轮 `run-t.xml` / `run-u.xml`（573.35s / 584.52s，同样 5 failed / 37 passed，失败集合完全相同，`compare-t-u.json`，两轮 `CLICKFALLBACK` 计数 0）；全部输入/读取兜底补齐后 `run-v.xml` / `run-w.xml` 两轮（747.43s / 606.13s）仍 5 failed / 37 passed，`compare-v-w.json` 的 `verdicts_identical=true`；结算单独两轮 `checkout-first.xml` / `checkout-second.xml` 留作探索证据
   - 一致性表：`自动化/手工vs自动.md` 追加 SW-CHECKOUT 12 行——11 条通过对齐、010「双方都失败」也算一致
   - 两份文档：`缺陷报告-W5.md`（先分「产品缺陷 / 站点预设注入 / 测试环境·驱动层 / 用例缺陷」四类，`CI 输入层吞点击` 单列一节讲清证据与「不算放水」的理由）、`复盘-W5.md`（五次 CI 假失败逐条「症状→排除法→真因→处置→是否影响判定」，末尾三个面试追问）
   - CI 门禁扩到 5 条（新增 SW-CHECKOUT-010 与 DEF-S1-03）；绿 run 见「UI 自动化」一节
@@ -209,7 +209,7 @@
 - 转绿：run 47470316587（head d6c9d6d）`2 failed / 10 passed in 164.68s`，`gate.py` 判「仅剩已登记缺陷 SW-LOGIN-010 / SW-LOGIN-011 失败，门禁通过」。全过程与两轮对照（`证据/W5D1/compare-gh.json`）写在 `自动化/手工vs自动.md`。
 - W5·D3 第一段改断言后重跑两轮（`证据/W5D3/run-p.xml` 420.39s / `run-q.xml` 416.71s，`compare-p-q.json`）判定不变：仍只有 SW-LOGIN-010 / SW-LOGIN-011 / SW-CART-010 三条失败。
 - 截至 commit 64c2843（2026-12-06）的最后一次绿 run：https://github.com/Mushu-MU/qa-practice/actions/runs/47610328978 ——`5 failed, 37 passed in 377.56s`，`tests=42 failed=5`，门禁判「仅剩已登记缺陷 SW-LOGIN-010 / SW-LOGIN-011 / SW-CART-010 / SW-CHECKOUT-010(DEF-S1-02) / DEF-S1-03 失败，门禁通过」。这一轮日志里有 4 条 `CLICKFALLBACK`（加购两件 / 购物车 Checkout / 结算 Continue）、0 条 `TYPEFALLBACK`——回退层真的接管了输入，失败集合与登记表完全一致。（不写「最新一次」：这词会腐烂，写死 commit 与 run id 才能复核。）
-- W5·D3 期间还红过三次，全部已定位并修：run 47604324417（014 的 20 秒默认等待太短，放到 90 秒）、run 47605014539（013/014 的结算按钮点击被吞，抽 `pages/clicking.py` 统一回退）、run 47607866637（仍是 014，顺带补了填表写后读回 + DOM 层写值回退 + stale 元素重找，并把 `wait_step` 的超时改成带实际状态的 AssertionError）。此前 head c6cf155 那次红（run 47481275065，8 失败）是点击被丢弃导致角标超时，处置见上一节与 `自动化/手工vs自动.md`。
+- W5·D3 期间还红过四次，全部已定位并修：run 47604324417（014 的 20 秒默认等待太短，放到 90 秒）、run 47605014539（013/014 的结算按钮点击被吞，抽 `pages/clicking.py` 统一回退）、run 47607866637（仍是 014，顺带补了填表写后读回 + DOM 层写值回退 + stale 元素重找，并把 `wait_step` 的超时改成带实际状态的 AssertionError）、run 47613066799（一条 docs-only 提交把 CI 弄红：009 换完路由立刻读元素抛 `stale element reference`，013 的 `send_keys` 整层被吞导致三个输入框全空。处置：读元素统一走 `pages/clicking.py::find_all_stable()`，013 加 `ensure_delivered=True`（三个框全空才 DOM 写值），断言一条没改；详见 `缺陷报告-W5.md` 3.5 节）。此前 head c6cf155 那次红（run 47481275065，8 失败）是点击被丢弃导致角标超时，处置见上一节与 `自动化/手工vs自动.md`。
 
 ## 证据铁律
 

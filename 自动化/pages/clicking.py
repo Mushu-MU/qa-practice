@@ -50,3 +50,20 @@ def click_effective(driver, locator, effect, label, attempts=2, settle_timeout=4
         return 'js'
     raise AssertionError('点 [%s] 真实点击 %d 次（每次等 %d 秒）+ DOM click 1 次（等 %d 秒）都没生效'
                          % (label, attempts, settle_timeout, effect_timeout))
+
+
+def find_all_stable(driver, locator, timeout=10, poll_frequency=0.1):
+    '''读元素列表；SPA 刚换完路由时 DOM 短暂不可读，忽略 stale 重读到可读为止。
+
+    为什么要这一层（CI run 47613066799）：test_009 在 Cancel 已回到 /inventory.html 之后读角标，
+    URL 条件已满足、但 React 还在重渲染，find_elements 抛
+    `stale element reference: stale element not found in the current frame`。这是读的时机问题，
+    不是断言或用例逻辑错，也不该用 sleep 绕过——用显式轮询（忽略 stale）等到 DOM 可读，再读一次。
+    允许返回空列表：角标、Remove 按钮本来就可能一个都没有，这里只保证「读得动」，不保证「非空」。
+    '''
+    def readable(d):
+        d.find_elements(*locator)  # 不抛异常即说明当前文档可读
+        return True
+    WebDriverWait(driver, timeout, poll_frequency=poll_frequency,
+                  ignored_exceptions=(StaleElementReferenceException,)).until(readable)
+    return driver.find_elements(*locator)
