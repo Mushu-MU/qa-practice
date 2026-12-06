@@ -278,6 +278,9 @@ def test_013_problem_user_full_chain(driver, base_url):
 
 def test_014_performance_glitch_user_full_chain_timing(driver_factory, base_url):
     '''SW-CHECKOUT-011 附加：performance_glitch_user 全链路耗时 vs standard_user（同 D1 009 的对照组写法）'''
+    # performance_glitch_user 每个跳转都带 5 秒级延迟，CI 慢轮上 20 秒默认等待不够（run 47604324417 在 wait_step('one') 超时）
+    LONG = 90
+
     def measure(user):
         d = driver_factory()
         try:
@@ -286,11 +289,11 @@ def test_014_performance_glitch_user_full_chain_timing(driver_factory, base_url)
             for name in ('Sauce Labs Backpack', 'Sauce Labs Bike Light'):
                 inv.add_to_cart_by_name(name)
             CartPage(d, base_url).open().go_checkout()
-            cp = CheckoutPage(d, base_url).wait_step('one')
+            cp = CheckoutPage(d, base_url).wait_step('one', timeout=LONG)
             cp.fill_info('Zhang', 'San', '100000').submit_continue()
-            cp.wait_step('two')
+            cp.wait_step('two', timeout=LONG)
             cp.finish()
-            cp.wait_step('complete')
+            cp.wait_step('complete', timeout=LONG)
             header = cp.complete_header()
             return time.time() - t0, header
         finally:

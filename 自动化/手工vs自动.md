@@ -189,7 +189,7 @@ done=https://www.saucedemo.com/checkout-complete.html done_text='Thank you for y
 ### 与「一致性」无关的两条新增覆盖
 
 - `test_013_problem_user_full_chain`：problem_user 跑一遍全链路。W2 手工没跑过 problem_user 的结算，所以这不是一致性条目，是新增覆盖——它当场发现了新问题：结算表单写入不全，`values={'firstName': 'n', 'lastName': '', 'postalCode': '100000'}`，First Name 只剩最后一个字符，链路在 step-one 就按 `Error: Last Name is required` 断掉。已登记 DEF-S1-03（站点预设注入缺陷，与登录 010 的 visual_user 同类）。
-- `test_014_performance_glitch_user_full_chain_timing`：performance_glitch_user 跑一遍全链路并记秒数，写法与登录 009 相同——先跑 standard_user 记基准，再跑 glitch 账号，断言「比基准慢 1 秒以上」，不做绝对阈值判定。实测（`证据/W5D3/timing.log`，单独 `-s` 跑）：`standard=3.450s glitch=10.396s`；同一份日志里登录 009 是 `base_s=0.107s path_s=5.107s`。之所以要单独跑：pytest 默认捕获 stdout，**通过的用例的 print 不进 junit**，全量 junit 里查不到秒数。
+- `test_014_performance_glitch_user_full_chain_timing`：performance_glitch_user 跑一遍全链路并记秒数，写法与登录 009 相同——先跑 standard_user 记基准，再跑 glitch 账号，断言「比基准慢 1 秒以上」，不做绝对阈值判定。实测（`证据/W5D3/timing.log`，单独 `-s` 跑两条）：`standard=4.058s glitch=9.384s`；同一份日志里登录 009 是 `base_s=0.104s path_s=5.106s`。之所以要单独跑：pytest 默认捕获 stdout，**通过的用例的 print 不进 junit**，全量 junit 里查不到秒数。
 
 ### 金额与校验的口径（为什么这么写）
 

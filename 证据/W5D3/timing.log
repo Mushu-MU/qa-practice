@@ -1,4 +1,4 @@
-SW-CHECKOUT-014 standard=3.450s glitch=10.396s
-.SW-LOGIN-009 base_s=0.107s path_s=5.107s first_roundtrip=0.003s title=Swag Labs
+SW-CHECKOUT-014 standard=4.058s glitch=9.384s
+.SW-LOGIN-009 base_s=0.104s path_s=5.106s first_roundtrip=0.003s title=Swag Labs
 .
-2 passed in 121.71s (0:02:01)
+2 passed in 121.29s (0:02:01)
