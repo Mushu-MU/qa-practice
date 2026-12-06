@@ -181,11 +181,12 @@
   - 第二段 `自动化/tests/test_checkout.py`：SW-CHECKOUT-001~012 逐条翻译，另加 013（problem_user 全链路）与 014（performance_glitch_user 全链路计时）。金额一律转整数分再比（`Σ单价 == 小计`、`小计 + 税 == 总计`），First/Last/Postal 分别留空各断完整文案，不许「先等状态再断状态」，换会话用 `driver_factory`
   - 010 空车下单：W2 手工发现的 DEF-S1-02 第一次变成**可回归**用例——不加商品直接访问 `/checkout-step-one.html`，表单照常渲染，一路走到 `Thank you for your order!`（`cart_items=0 redirected=False`）
   - 新增覆盖抓到 DEF-S1-03：problem_user 结算表单写入不全（First Name 只剩最后一个字符、Last Name 为空），链路在 step-one 就断；与登录 010 的 visual_user 同属站点预设注入
-  - 证据：`证据/W5D3/run-r.xml` / `run-s.xml`（42 个 test）两轮均 5 failed / 37 passed，570.89s / 570.52s，`compare-r-s.json` 的 `verdicts_identical=true`；结算单独两轮 `checkout-first.xml` / `checkout-second.xml` 留作探索证据
+  - 证据：`证据/W5D3/run-r.xml` / `run-s.xml`（42 个 test）两轮均 5 failed / 37 passed，570.89s / 570.52s，`compare-r-s.json` 的 `verdicts_identical=true`；加点击回退层之后又跑两轮 `run-t.xml` / `run-u.xml`（573.35s / 584.52s，同样 5 failed / 37 passed，失败集合完全相同，`compare-t-u.json`，两轮 `CLICKFALLBACK` 计数 0）；结算单独两轮 `checkout-first.xml` / `checkout-second.xml` 留作探索证据
   - 一致性表：`自动化/手工vs自动.md` 追加 SW-CHECKOUT 12 行——11 条通过对齐、010「双方都失败」也算一致
   - 两份文档：`缺陷报告-W5.md`（先分「产品缺陷 / 站点预设注入 / 测试环境·驱动层 / 用例缺陷」四类，`CI 输入层吞点击` 单列一节讲清证据与「不算放水」的理由）、`复盘-W5.md`（五次 CI 假失败逐条「症状→排除法→真因→处置→是否影响判定」，末尾三个面试追问）
   - CI 门禁扩到 5 条（新增 SW-CHECKOUT-010 与 DEF-S1-03）；绿 run 见「UI 自动化」一节
   - 首次 CI（run 47604324417）是红的：42 个 test 里多挂一条 `test_014_performance_glitch_user_full_chain_timing`，报 `TimeoutException` 而没有期望/实际。原因是这条 glitch 路径沿用了 20 秒默认等待，而 `performance_glitch_user` 每个跳转都带 5 秒级延迟，CI 慢轮在 `wait_step('one')` 就超时——属于用例缺陷（不是站点问题），处置是把这条路径的等待放到 90 秒，断言（比 standard 慢 1 秒以上）一条没动；记在 `缺陷报告-W5.md` 第 4 节与 `复盘-W5.md` 第 2 节第 5 条
+  - 第二次 CI（run 47605014539）又红了，而且 013/014 双双变成 `checkout_page.py:56 wait_step` 的空消息超时——013 的失败截图停在购物车（两件商品、Checkout 按钮就在眼前），说明是点击被吞、页面没前进，不是「慢」（014 已经给了 90 秒）。处置：把回退层抽成 `自动化/pages/clicking.py::click_effective()`，购物车 Checkout 与结算页 Continue / Finish / Cancel / Back Home 全部走「真实点击最多 2 次、每次等 4 秒副作用 → 仍无效果则 DOM click 一次并打印 `CLICKFALLBACK`」，副作用谓词按按钮分别写死（进 step-one / step-two / 完成页 / 回商品页）；断言、期望、`gate.py` 的 KNOWN 一条未改。这条机制第二次出现的证据在 `缺陷报告-W5.md` 3.4 节
 
 ## 说明
 

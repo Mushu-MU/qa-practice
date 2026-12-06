@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="5" skipped="0" tests="42" time="584.519" timestamp="2026-12-06T12:08:26.674320+08:00" hostname="MuShu"><testcase classname="自动化.tests.test_cart" name="test_001_inventory_structure" time="7.427" /><testcase classname="自动化.tests.test_cart" name="test_002_sort_name_a_to_z" time="5.291" /><testcase classname="自动化.tests.test_cart" name="test_003_sort_name_z_to_a" time="5.062" /><testcase classname="自动化.tests.test_cart" name="test_004_sort_price_low_to_high" time="5.876" /><testcase classname="自动化.tests.test_cart" name="test_005_sort_price_high_to_low" time="5.000" /><testcase classname="自动化.tests.test_cart" name="test_006_sort_toggle_is_stable" time="5.169" /><testcase classname="自动化.tests.test_cart" name="test_007_badge_is_one_after_one_add[standard_user]" time="7.689" /><testcase classname="自动化.tests.test_cart" name="test_007_badge_is_one_after_one_add[problem_user]" time="5.500" /><testcase classname="自动化.tests.test_cart" name="test_007_badge_is_one_after_one_add[performance_glitch_user]" time="10.385" /><testcase classname="自动化.tests.test_cart" name="test_007_badge_is_one_after_one_add[error_user]" time="5.521" /><testcase classname="自动化.tests.test_cart" name="test_007_badge_is_one_after_one_add[visual_user]" time="5.482" /><testcase classname="自动化.tests.test_cart" name="test_008_badge_counts_three" time="8.481" /><testcase classname="自动化.tests.test_cart" name="test_009_badge_survives_refresh" time="6.516" /><testcase classname="自动化.tests.test_cart" name="test_010_cart_not_shared_across_sessions" time="31.595"><failure message="AssertionError: 同一 profile 删 Cookie 后重新登录：期望角标 0，实际 3（与手工一致：cart-contents 仍在 localStorage）&#10;assert 3 == 0">driver = &lt;selenium.webdriver.chrome.webdriver.WebDriver (session="8a06f85fb5a3dafd31a29a2d9a405e99")&gt;
+driver_factory = &lt;function driver_factory.&lt;locals&gt;.make at 0x0000021FD3A9F420&gt;
+base_url = 'https://www.saucedemo.com'
+
+    def test_010_cart_not_shared_across_sessions(driver, driver_factory, base_url):
+        '''SW-CART-010 换会话登录后购物车应为空（同一浏览器 vs 全新会话分别观测）'''
+        # 手工那条（W2·D2）判失败：登出/重登后角标仍为 3，因为购物车存在 localStorage 的 cart-contents 里。
+        # 自动化照抄同一个断言（期望 0），不许为了变绿改成「期望 3」。两种「换会话」分别观测：
+        #   ①同一 profile：删 Cookie 后重新登录 —— 等价手工那条的做法，localStorage 仍在；
+        #   ②全新 profile：新开 driver —— 干净的浏览器配置，localStorage 为空。
+        inv = open_inv(driver, base_url)
+        for name in ('Sauce Labs Backpack', 'Sauce Labs Bike Light', 'Sauce Labs Bolt T-Shirt'):
+            inv.add_to_cart_by_name(name)
+        wait_badge(driver)
+    
+        driver.delete_all_cookies()
+        driver.get(base_url + '/')
+        LoginPage(driver, base_url).open().login('standard_user', PWD)
+        inv2 = InventoryPage(driver, base_url).wait_loaded()
+        same_profile = inv2.badge_count()
+    
+        d2 = driver_factory()
+        try:
+            LoginPage(d2, base_url).open().login('standard_user', PWD)
+            fresh = InventoryPage(d2, base_url).wait_loaded().badge_count()
+        finally:
+            d2.quit()
+        print('SW-CART-010 same_profile=%d fresh_profile=%d' % (same_profile, fresh))
+        # 先断不会失败的那半（全新 profile 应为 0），再断本来就要失败的 half——
+        # 否则 same_profile 先挂，fresh 那条永远不执行，而它恰恰是这条用例要证明的另一半。
+        assert fresh == 0, '全新 profile 登录：期望角标 0，实际 %d' % fresh
+&gt;       assert same_profile == 0, ('同一 profile 删 Cookie 后重新登录：期望角标 0，实际 %d（与手工一致：cart-contents 仍在 localStorage）' % same_profile)
+E       AssertionError: 同一 profile 删 Cookie 后重新登录：期望角标 0，实际 3（与手工一致：cart-contents 仍在 localStorage）
+E       assert 3 == 0
+
+自动化\tests\test_cart.py:169: AssertionError</failure></testcase><testcase classname="自动化.tests.test_cart" name="test_011_badge_decrements_then_disappears" time="6.587" /><testcase classname="自动化.tests.test_cart" name="test_012_remove_all_from_cart_page" time="8.588" /><testcase classname="自动化.tests.test_checkout" name="test_001_checkout_entry_and_form" time="9.019" /><testcase classname="自动化.tests.test_checkout" name="test_002_first_name_required" time="5.923" /><testcase classname="自动化.tests.test_checkout" name="test_003_last_name_required" time="6.094" /><testcase classname="自动化.tests.test_checkout" name="test_004_postal_code_required" time="6.135" /><testcase classname="自动化.tests.test_checkout" name="test_005_only_first_error_when_all_empty" time="5.849" /><testcase classname="自动化.tests.test_checkout" name="test_006_valid_info_goes_to_overview" time="8.768" /><testcase classname="自动化.tests.test_checkout" name="test_007_one_item_amounts_in_cents" time="6.343" /><testcase classname="自动化.tests.test_checkout" name="test_008_six_items_amounts_and_tax_rate" time="8.531" /><testcase classname="自动化.tests.test_checkout" name="test_009_cancel_returns_and_keeps_cart" time="8.682" /><testcase classname="自动化.tests.test_checkout" name="test_010_empty_cart_checkout_is_blocked" time="9.233"><failure message="AssertionError: SW-CHECKOUT-010 期望：空车访问结算入口应被拒绝（重定向回 /cart.html 或结算按钮不可用）；实际：未被拦截，结算表单照常渲染（https://www.saucedemo.com/checkout-step-one.html），并一路走到 https://www.saucedemo.com/checkout-complete.html（概览页金额 {'subtotal': 'Item total: $0', 'tax': 'Tax: $0.00', 'total': 'Total: $0.00'}，完成页文案 'Thank you for your order!'）。该现象与 W2 手工执行一致，即 DEF-S1-02（空车可下单）。&#10;assert (False or not True)">driver = &lt;selenium.webdriver.chrome.webdriver.WebDriver (session="a6a4b701f709fd110a2b2dd5e3474748")&gt;
+base_url = 'https://www.saucedemo.com'
+
+    def test_010_empty_cart_checkout_is_blocked(driver, base_url):
+        '''SW-CHECKOUT-010 空购物车直接访问 /checkout-step-one.html 应被拦截（W2 手工判失败：DEF-S1-02）'''
+        login_inv(driver, base_url)
+        cart = CartPage(driver, base_url).open()
+        items = cart.item_count()
+        cp = CheckoutPage(driver, base_url)
+        cp.open_step_one()
+        # 先等 3 秒观察是否被重定向回 /cart.html（等不到就说明没拦）
+        redirected = False
+        try:
+            WebDriverWait(driver, 3).until(lambda d: '/cart.html' in d.current_url)
+            redirected = True
+        except Exception:
+            redirected = False
+        url_one = driver.current_url
+        form_present = bool(driver.find_elements(*cp.FIRST))
+        # 不管拦没拦，都把「能不能一路点到完成页」测完，用于写清实际影响
+        reached, url_two, money, url_done, done_text = None, None, None, None, None
+        if form_present:
+            cp.fill_info('Zhang', 'San', '100000').submit_continue()
+            WebDriverWait(driver, 10).until(lambda d: 'checkout-step-two' in d.current_url or cp.error_count() &gt; 0)
+            if 'checkout-step-two' in driver.current_url:
+                reached = True
+                url_two = driver.current_url
+                money = cp.amount_raw()
+                cp.finish()
+                WebDriverWait(driver, 10).until(lambda d: 'checkout-complete' in d.current_url or 'checkout-step-two' in d.current_url)
+                url_done = driver.current_url
+                done_text = cp.complete_header(timeout=3) if 'checkout-complete' in driver.current_url else ''
+        print('SW-CHECKOUT-010 cart_items=%d redirected=%s url_one=%s form=%s two=%s money=%s done=%s done_text=%r'
+              % (items, redirected, url_one, form_present, url_two, money, url_done, done_text))
+        assert items == 0, '前置条件：购物车应为空，实际 %d 件' % items
+&gt;       assert redirected or not form_present, (
+            'SW-CHECKOUT-010 期望：空车访问结算入口应被拒绝（重定向回 /cart.html 或结算按钮不可用）；'
+            '实际：未被拦截，结算表单照常渲染（%s），并一路走到 %s（概览页金额 %s，完成页文案 %r）。'
+            '该现象与 W2 手工执行一致，即 DEF-S1-02（空车可下单）。' % (url_one, url_done, money, done_text))
+E       AssertionError: SW-CHECKOUT-010 期望：空车访问结算入口应被拒绝（重定向回 /cart.html 或结算按钮不可用）；实际：未被拦截，结算表单照常渲染（https://www.saucedemo.com/checkout-step-one.html），并一路走到 https://www.saucedemo.com/checkout-complete.html（概览页金额 {'subtotal': 'Item total: $0', 'tax': 'Tax: $0.00', 'total': 'Total: $0.00'}，完成页文案 'Thank you for your order!'）。该现象与 W2 手工执行一致，即 DEF-S1-02（空车可下单）。
+E       assert (False or not True)
+
+自动化\tests\test_checkout.py:207: AssertionError</failure></testcase><testcase classname="自动化.tests.test_checkout" name="test_011_finish_complete_then_cart_cleared" time="8.521" /><testcase classname="自动化.tests.test_checkout" name="test_012_refresh_overview_keeps_state" time="6.353" /><testcase classname="自动化.tests.test_checkout" name="test_013_problem_user_full_chain" time="6.868"><failure message="AssertionError: DEF-S1-03（problem_user 预设注入）：结算表单写入不全，期望 {'firstName': 'Zhang', 'lastName': 'San', 'postalCode': '100000'}，实际 {'firstName': 'n', 'lastName': '', 'postalCode': '100000'}；当前 URL=https://www.saucedemo.com/checkout-step-one.html，页面报错='Error: Last Name is required'——本链路在 step-one 就断了，无法继续到概览页&#10;assert {'firstName':...de': '100000'} == {'firstName':...de': '100000'}&#10;  &#10;  Omitting 1 identical items, use -vv to show&#10;  Differing items:&#10;  {'firstName': 'n'} != {'firstName': 'Zhang'}&#10;[+2 more lines; full report in element text]">driver = &lt;selenium.webdriver.chrome.webdriver.WebDriver (session="5b99cebd20cb8ae84c3766d4ee015a86")&gt;
+base_url = 'https://www.saucedemo.com'
+
+    def test_013_problem_user_full_chain(driver, base_url):
+        '''SW-CHECKOUT-011 附加：problem_user 全链路（结果：结算表单写不全，链路口子在 step-one，DEF-S1-03）'''
+        inv = login_inv(driver, base_url, 'problem_user')
+        for name in ('Sauce Labs Backpack', 'Sauce Labs Bike Light'):
+            inv.add_to_cart_by_name(name)
+        cart = CartPage(driver, base_url).open()
+        assert cart.item_count() == 2, 'problem_user 加购 2 件后购物车行数 期望 2，实际 %d' % cart.item_count()
+        cart.go_checkout()
+        cp = CheckoutPage(driver, base_url).wait_step('one')
+        cp.fill_info('Zhang', 'San', '100000')
+        vals = {k: driver.find_element(*loc).get_attribute('value')
+                for k, loc in (('firstName', cp.FIRST), ('lastName', cp.LAST), ('postalCode', cp.ZIP))}
+        cp.submit_continue()
+        WebDriverWait(driver, 10).until(lambda d: 'checkout-step-two' in d.current_url or cp.error_count() &gt; 0)
+        err = cp.error_text(timeout=2) if cp.error_count() else ''
+        print('SW-CHECKOUT-013 problem_user values=%s url=%s err=%r' % (vals, driver.current_url, err))
+        expected = {'firstName': 'Zhang', 'lastName': 'San', 'postalCode': '100000'}
+&gt;       assert vals == expected, (
+            'DEF-S1-03（problem_user 预设注入）：结算表单写入不全，期望 %s，实际 %s；'
+            '当前 URL=%s，页面报错=%r——本链路在 step-one 就断了，无法继续到概览页'
+            % (expected, vals, driver.current_url, err))
+E       AssertionError: DEF-S1-03（problem_user 预设注入）：结算表单写入不全，期望 {'firstName': 'Zhang', 'lastName': 'San', 'postalCode': '100000'}，实际 {'firstName': 'n', 'lastName': '', 'postalCode': '100000'}；当前 URL=https://www.saucedemo.com/checkout-step-one.html，页面报错='Error: Last Name is required'——本链路在 step-one 就断了，无法继续到概览页
+E       assert {'firstName':...de': '100000'} == {'firstName':...de': '100000'}
+E         
+E         Omitting 1 identical items, use -vv to show
+E         Differing items:
+E         {'firstName': 'n'} != {'firstName': 'Zhang'}
+E         {'lastName': ''} != {'lastName': 'San'}
+E         Use -v to get more diff
+
+自动化\tests\test_checkout.py:268: AssertionError</failure></testcase><testcase classname="自动化.tests.test_checkout" name="test_014_performance_glitch_user_full_chain_timing" time="58.741" /><testcase classname="自动化.tests.test_login" name="test_001_standard_user_can_login" time="7.333" /><testcase classname="自动化.tests.test_login" name="test_002_locked_out_user_is_rejected" time="4.309" /><testcase classname="自动化.tests.test_login" name="test_003_empty_username" time="4.426" /><testcase classname="自动化.tests.test_login" name="test_004_empty_password" time="4.309" /><testcase classname="自动化.tests.test_login" name="test_005_wrong_password" time="4.561" /><testcase classname="自动化.tests.test_login" name="test_006_username_with_spaces_not_trimmed" time="5.520" /><testcase classname="自动化.tests.test_login" name="test_007_password_is_case_sensitive" time="4.480" /><testcase classname="自动化.tests.test_login" name="test_008_all_demo_accounts_share_one_password" time="159.327" /><testcase classname="自动化.tests.test_login" name="test_009_performance_glitch_user_timing" time="65.174" /><testcase classname="自动化.tests.test_login" name="test_010_visual_user_layout_matches_standard" time="9.528"><failure message="AssertionError: 购物车图标 x 期望接近 standard 的 1329.0，实际 visual 的 1143.0（standard={'x': 1329, 'y': 10, 'w': 40, 'h': 40} visual={'x': 1142.980712890625, 'y': 38.980690002441406, 'w': 40, 'h': 40}）&#10;assert 186.019287109375 &lt;= 5&#10; +  where 186.019287109375 = abs((1329 - 1142.980712890625))">driver = &lt;selenium.webdriver.chrome.webdriver.WebDriver (session="234f2f6f109df11a252ed4312962d361")&gt;
+base_url = 'https://www.saucedemo.com'
+
+    def test_010_visual_user_layout_matches_standard(driver, base_url):
+        '''SW-LOGIN-010 visual_user 的登录页与商品页布局应与 standard_user 一致'''
+        open_login(driver, base_url).login('standard_user', PWD)
+        std = InventoryPage(driver, base_url).wait_loaded().cart_rect()
+        InventoryPage(driver, base_url).logout()
+        open_login(driver, base_url).login('visual_user', PWD)
+        vis = InventoryPage(driver, base_url).wait_loaded().cart_rect()
+        print('SW-LOGIN-010 standard=%s visual=%s' % (std, vis))
+        for k in ('x', 'y', 'w', 'h'):
+&gt;           assert abs(std[k] - vis[k]) &lt;= 5, '购物车图标 %s 期望接近 standard 的 %.1f，实际 visual 的 %.1f（standard=%s visual=%s）' % (k, std[k], vis[k], std, vis)
+E           AssertionError: 购物车图标 x 期望接近 standard 的 1329.0，实际 visual 的 1143.0（standard={'x': 1329, 'y': 10, 'w': 40, 'h': 40} visual={'x': 1142.980712890625, 'y': 38.980690002441406, 'w': 40, 'h': 40}）
+E           assert 186.019287109375 &lt;= 5
+E            +  where 186.019287109375 = abs((1329 - 1142.980712890625))
+
+自动化\tests\test_login.py:149: AssertionError</failure></testcase><testcase classname="自动化.tests.test_login" name="test_011_back_after_logout_shows_no_error" time="7.853"><failure message="AssertionError: 后退后不应出现红色报错：期望无提示，实际出现 [Epic sadface: You can only access '/inventory.html' when you are logged in.]&#10;assert not True&#10; +  where True = error_displayed()&#10; +    where error_displayed = &lt;pages.login_page.LoginPage object at 0x0000021FD3EF7FD0&gt;.error_displayed">driver = &lt;selenium.webdriver.chrome.webdriver.WebDriver (session="617cafc80a6e2d9777bd8564da562723")&gt;
+base_url = 'https://www.saucedemo.com'
+
+    def test_011_back_after_logout_shows_no_error(driver, base_url):
+        '''SW-LOGIN-011 登出后按浏览器后退键不应回到商品页'''
+        open_login(driver, base_url).login('standard_user', PWD)
+        InventoryPage(driver, base_url).wait_loaded().logout()
+        driver.back()
+        page = LoginPage(driver, base_url)
+        # 先取快照再判定：等「停在登录页」或「真的回到商品页」两种状态之一稳定下来，
+        # 然后由断言给出期望/实际。不能先等 URL 变成登录页再断言 URL 不是商品页——那是死代码，
+        # 真出现「后退回商品页」只会得到一条 20 秒的 TimeoutException，没有可读的失败信息。
+        try:
+            WebDriverWait(driver, 20).until(lambda d: d.current_url.rstrip('/') == base_url or '/inventory.html' in d.current_url)
+        except Exception as e:
+            print('SW-LOGIN-011 等状态稳定超时：%s，当前 URL=%s' % (e.__class__.__name__, driver.current_url))
+        url = driver.current_url
+        err = page.error_text(timeout=1) if page.error_displayed() else ''
+        print('SW-LOGIN-011 back_url=%s error=[%s]' % (url, err))
+        assert '/inventory.html' not in url, '后退后不得回到商品页：期望 %s（或同页被守卫拦下），实际 %s' % (base_url, url)
+&gt;       assert not page.error_displayed(), '后退后不应出现红色报错：期望无提示，实际出现 [%s]' % err
+E       AssertionError: 后退后不应出现红色报错：期望无提示，实际出现 [Epic sadface: You can only access '/inventory.html' when you are logged in.]
+E       assert not True
+E        +  where True = error_displayed()
+E        +    where error_displayed = &lt;pages.login_page.LoginPage object at 0x0000021FD3EF7FD0&gt;.error_displayed
+
+自动化\tests\test_login.py:169: AssertionError</failure></testcase><testcase classname="自动化.tests.test_login" name="test_012_direct_access_when_logged_in" time="5.567" /></testsuite></testsuites>

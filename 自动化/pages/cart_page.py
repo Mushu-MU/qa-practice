@@ -3,6 +3,7 @@ from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.common.exceptions import TimeoutException
+from pages.clicking import click_effective
 
 TIMEOUT = 20
 
@@ -83,5 +84,7 @@ class CartPage:
         return self
 
     def go_checkout(self):
-        WebDriverWait(self.d, TIMEOUT).until(EC.element_to_be_clickable(self.CHECKOUT)).click()
+        '''点 Checkout 进结算第一步；真实点击被吞时回退 DOM click（见 pages/clicking.py）。'''
+        click_effective(self.d, self.CHECKOUT, lambda d: '/checkout-step-one.html' in d.current_url,
+                        'cart checkout')
         return self

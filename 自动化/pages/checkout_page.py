@@ -9,6 +9,7 @@ import re
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
+from pages.clicking import click_effective
 
 TIMEOUT = 20
 AMOUNT_RE = re.compile(r'\$([0-9]+)\.([0-9]{2})')
@@ -79,7 +80,10 @@ class CheckoutPage:
         return self
 
     def submit_continue(self):
-        WebDriverWait(self.d, TIMEOUT).until(EC.element_to_be_clickable(self.CONTINUE)).click()
+        '''点 Continue；副作用是「进 step-two」或「出现校验报错」（字段留空时本来就该报错）。'''
+        def effect(d):
+            return ('/checkout-step-two.html' in d.current_url) or bool(d.find_elements(*self.ERROR))
+        click_effective(self.d, self.CONTINUE, effect, 'checkout continue')
         return self
 
     def error_text(self, timeout=TIMEOUT):
@@ -105,11 +109,12 @@ class CheckoutPage:
         return [to_cents(e.text) for e in self.d.find_elements(*self.ITEM_PRICE)]
 
     def cancel(self):
-        WebDriverWait(self.d, TIMEOUT).until(EC.element_to_be_clickable(self.CANCEL)).click()
+        click_effective(self.d, self.CANCEL, lambda d: '/inventory.html' in d.current_url, 'checkout cancel')
         return self
 
     def finish(self):
-        WebDriverWait(self.d, TIMEOUT).until(EC.element_to_be_clickable(self.FINISH)).click()
+        click_effective(self.d, self.FINISH, lambda d: '/checkout-complete.html' in d.current_url,
+                        'checkout finish')
         return self
 
     # ---- complete ----
@@ -120,5 +125,6 @@ class CheckoutPage:
         return self.d.find_element(*self.COMPLETE_TEXT).text
 
     def back_home(self):
-        WebDriverWait(self.d, TIMEOUT).until(EC.element_to_be_clickable(self.BACK_HOME)).click()
+        click_effective(self.d, self.BACK_HOME, lambda d: '/inventory.html' in d.current_url,
+                        'back home')
         return self

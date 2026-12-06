@@ -1,0 +1,46 @@
+F.                                                                       [100%]
+================================== FAILURES ===================================
+______________________ test_013_problem_user_full_chain _______________________
+
+driver = <selenium.webdriver.chrome.webdriver.WebDriver (session="17df0c87e9a17aa7b51f4d9f43b8498b")>
+base_url = 'https://www.saucedemo.com'
+
+    def test_013_problem_user_full_chain(driver, base_url):
+        '''SW-CHECKOUT-011 附加：problem_user 全链路（结果：结算表单写不全，链路口子在 step-one，DEF-S1-03）'''
+        inv = login_inv(driver, base_url, 'problem_user')
+        for name in ('Sauce Labs Backpack', 'Sauce Labs Bike Light'):
+            inv.add_to_cart_by_name(name)
+        cart = CartPage(driver, base_url).open()
+        assert cart.item_count() == 2, 'problem_user 加购 2 件后购物车行数 期望 2，实际 %d' % cart.item_count()
+        cart.go_checkout()
+        cp = CheckoutPage(driver, base_url).wait_step('one')
+        cp.fill_info('Zhang', 'San', '100000')
+        vals = {k: driver.find_element(*loc).get_attribute('value')
+                for k, loc in (('firstName', cp.FIRST), ('lastName', cp.LAST), ('postalCode', cp.ZIP))}
+        cp.submit_continue()
+        WebDriverWait(driver, 10).until(lambda d: 'checkout-step-two' in d.current_url or cp.error_count() > 0)
+        err = cp.error_text(timeout=2) if cp.error_count() else ''
+        print('SW-CHECKOUT-013 problem_user values=%s url=%s err=%r' % (vals, driver.current_url, err))
+        expected = {'firstName': 'Zhang', 'lastName': 'San', 'postalCode': '100000'}
+>       assert vals == expected, (
+            'DEF-S1-03（problem_user 预设注入）：结算表单写入不全，期望 %s，实际 %s；'
+            '当前 URL=%s，页面报错=%r——本链路在 step-one 就断了，无法继续到概览页'
+            % (expected, vals, driver.current_url, err))
+E       AssertionError: DEF-S1-03（problem_user 预设注入）：结算表单写入不全，期望 {'firstName': 'Zhang', 'lastName': 'San', 'postalCode': '100000'}，实际 {'firstName': 'n', 'lastName': '', 'postalCode': '100000'}；当前 URL=https://www.saucedemo.com/checkout-step-one.html，页面报错='Error: Last Name is required'——本链路在 step-one 就断了，无法继续到概览页
+E       assert {'firstName':...de': '100000'} == {'firstName':...de': '100000'}
+E         
+E         Omitting 1 identical items, use -vv to show
+E         Differing items:
+E         {'firstName': 'n'} != {'firstName': 'Zhang'}
+E         {'lastName': ''} != {'lastName': 'San'}
+E         Use -v to get more diff
+
+自动化\tests\test_checkout.py:268: AssertionError
+---------------------------- Captured stdout call -----------------------------
+SW-CHECKOUT-013 problem_user values={'firstName': 'n', 'lastName': '', 'postalCode': '100000'} url=https://www.saucedemo.com/checkout-step-one.html err='Error: Last Name is required'
+--------------------------------- screenshot ----------------------------------
+D:\qa-practice\screenshots\auto\t1\test_013_problem_user_full_chain.png
+=========================== short test summary info ===========================
+FAILED 自动化/tests/test_checkout.py::test_013_problem_user_full_chain - Asse...
+1 failed, 1 passed, 12 deselected in 68.16s (0:01:08)
+EXIT=1
