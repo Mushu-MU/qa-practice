@@ -208,7 +208,8 @@
 - 根因与处置：用例在同一个浏览器里先登录 standard_user、`delete_all_cookies()`、再登录下一个账号，「登录视图卸载 + 删 Cookie」让 SPA 停在半渲染状态——本机时序能过、CI 必现。`conftest.py` 新增 `driver_factory`，008 改成每个账号一次干净会话（手工换账号本来也是重开浏览器）。重试的边界写在代码里：只重试「点击是否生效」这一层（`LoginPage.submit` 最多 2 次、`InventoryPage.logout` 最多 3 次，失败信息写明点了几次、每次等了多久），断言本身不重试、不接受模糊条件。
 - 转绿：run 47470316587（head d6c9d6d）`2 failed / 10 passed in 164.68s`，`gate.py` 判「仅剩已登记缺陷 SW-LOGIN-010 / SW-LOGIN-011 失败，门禁通过」。全过程与两轮对照（`证据/W5D1/compare-gh.json`）写在 `自动化/手工vs自动.md`。
 - W5·D3 第一段改断言后重跑两轮（`证据/W5D3/run-p.xml` 420.39s / `run-q.xml` 416.71s，`compare-p-q.json`）判定不变：仍只有 SW-LOGIN-010 / SW-LOGIN-011 / SW-CART-010 三条失败。
-- 截至 commit 42029f0（2026-12-05T07:08:22Z）的最后一次绿 run：https://github.com/Mushu-MU/qa-practice/actions/runs/47492499438 ——`3 failed, 25 passed in 518.91s`，`tests=28 failed=3`，门禁判「仅剩已登记缺陷 SW-LOGIN-010 / SW-LOGIN-011 / SW-CART-010 失败，门禁通过」。（不写「最新一次」：这词会腐烂，写死 commit 与 run id 才能复核。）此前 head c6cf155 那次是红的（run 47481275065，8 失败），原因是点击被丢弃导致角标超时，处置见上一节与 `自动化/手工vs自动.md`。
+- 截至 commit 64c2843（2026-12-06）的最后一次绿 run：https://github.com/Mushu-MU/qa-practice/actions/runs/47610328978 ——`5 failed, 37 passed in 377.56s`，`tests=42 failed=5`，门禁判「仅剩已登记缺陷 SW-LOGIN-010 / SW-LOGIN-011 / SW-CART-010 / SW-CHECKOUT-010(DEF-S1-02) / DEF-S1-03 失败，门禁通过」。这一轮日志里有 4 条 `CLICKFALLBACK`（加购两件 / 购物车 Checkout / 结算 Continue）、0 条 `TYPEFALLBACK`——回退层真的接管了输入，失败集合与登记表完全一致。（不写「最新一次」：这词会腐烂，写死 commit 与 run id 才能复核。）
+- W5·D3 期间还红过三次，全部已定位并修：run 47604324417（014 的 20 秒默认等待太短，放到 90 秒）、run 47605014539（013/014 的结算按钮点击被吞，抽 `pages/clicking.py` 统一回退）、run 47607866637（仍是 014，顺带补了填表写后读回 + DOM 层写值回退 + stale 元素重找，并把 `wait_step` 的超时改成带实际状态的 AssertionError）。此前 head c6cf155 那次红（run 47481275065，8 失败）是点击被丢弃导致角标超时，处置见上一节与 `自动化/手工vs自动.md`。
 
 ## 证据铁律
 

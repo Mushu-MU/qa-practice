@@ -208,3 +208,4 @@ FAILED 自动化/tests/test_checkout.py::test_013_problem_user_full_chain - Asse
 FAILED 自动化/tests/test_login.py::test_010_visual_user_layout_matches_standard
 FAILED 自动化/tests/test_login.py::test_011_back_after_logout_shows_no_error
 ================== 5 failed, 37 passed in 747.42s (0:12:27) ===================
+EXIT=1
