@@ -21,3 +21,6 @@ _*.png
 结果/report-*/*
 !结果/report-*/statistics.json
 jmeter.log
+
+# 本地监视 CI 的临时日志，不进仓库
+证据/W5D3/ci-watch*.log
